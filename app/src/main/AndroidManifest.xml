@@ -23,9 +23,8 @@
     <!-- Internet: only to download exercise library updates from GitHub; no user data is ever sent -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Foreground service permissions -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Play build: no foreground service (avoids the FOREGROUND_SERVICE_CONNECTED_DEVICE declaration).
+         BLE workouts run while the app is open; the screen is kept on during a workout. -->
     <!-- REMOVED POST_NOTIFICATIONS - not needed and causes Android to forward all system notifications to BLE device! -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
@@ -55,12 +54,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- Foreground service for workout -->
-        <service
-            android:name=".service.WorkoutForegroundService"
-            android:foregroundServiceType="connectedDevice"
-            android:exported="false" />
 
         <!-- FileProvider for sharing exported logs -->
         <provider
