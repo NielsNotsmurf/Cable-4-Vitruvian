@@ -1782,10 +1782,9 @@ class MainViewModel @Inject constructor(
                 Timber.w("AUTOSTOP_TRACE: Polling restarted - machine should reset now")
             }
 
-            // Just Lift mode: Don't stop foreground service, keep it running for next set
-            if (!isJustLift) {
-                WorkoutForegroundService.stopWorkoutService(getApplication())
-            }
+            // The foreground service keeps running through the rest, so Android doesn't freeze the
+            // app while another app is shown (the rest timer and its beep keep going). It stops when
+            // the workout ends (below, stopWorkout, cancelRoutine).
 
             _hapticEvents.emit(HapticEvent.WORKOUT_END)
 
@@ -2052,6 +2051,7 @@ class MainViewModel @Inject constructor(
                     bleRepository.enableJustLiftWaitingMode()
                     Timber.d("Just Lift mode: Velocity wake-up detection enabled - ready for next exercise")
                 } else {
+                    WorkoutForegroundService.stopWorkoutService(getApplication())
                     _workoutState.value = WorkoutState.Completed
                 }
             }
@@ -2121,7 +2121,14 @@ class MainViewModel @Inject constructor(
                 return Triple(upcomingSetIdx, isLastSet, nextName)
             }
 
-            for (i in restDuration downTo 1) {
+            // Counted on the clock, not in ticks: if the app was paused in the background, the
+            // time left is right again on the next tick instead of picking up where it stopped.
+            val endsAt = android.os.SystemClock.elapsedRealtime() + restDuration * 1000L
+            var hapticSent = false
+            while (true) {
+                val leftMs = endsAt - android.os.SystemClock.elapsedRealtime()
+                if (leftMs <= 0) break
+                val i = ((leftMs + 999) / 1000).toInt()
                 val (upcomingSetIdx, isLastSet, nextName) = computeRestingDisplay()
                 val nextExercise = routine?.exercises?.getOrNull(_currentExerciseIndex.value + 1)
 
@@ -2143,10 +2150,12 @@ class MainViewModel @Inject constructor(
                     )
                 }
 
-                if (i == 5) {
+                if (i <= 5 && restDuration > 5 && !hapticSent) {
+                    hapticSent = true
                     _hapticEvents.emit(HapticEvent.REST_ENDING)
                 }
-                delay(1000)
+                // Wake on the next whole second.
+                delay(((leftMs - 1) % 1000) + 1)
             }
 
             if (autoplay && restDuration > 0) {
