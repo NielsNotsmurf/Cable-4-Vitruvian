@@ -28,9 +28,9 @@
 > used here to say which hardware the app works with. Use it at your own risk.
 
 > [!TIP]
-> **Goal: Cable on TestFlight and the Play Store.** Once donations ([GoFundMe](https://gofund.me/0a5d05a21),
-> no account needed, or [GitHub Sponsors](https://github.com/sponsors/NielsNotsmurf)) cover about €200 (Apple's developer account at $99 a year for two years, plus Google Play's
-> one-time $25), Cable moves to TestFlight for iPhone and iPad and to the Play Store.
+> **Cable is now on Google Play.** Android users can install it directly from the
+> [Google Play Store](https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable).
+> I'm now working towards a native iPhone and iPad release through TestFlight.
 > [More in Support](#support).
 
 ## Why Cable
@@ -41,7 +41,7 @@
 | **Offline first** | Everything stays on your phone. Back up to a single JSON file. |
 | **Train together** | Up to 4 lifters per session, sets rotate, each with their own 1RM and PIN. |
 | **Smart loading** | Loads as a % of your 1RM, with estimated 1RMs for 362 exercises. |
-| **Auto updates** | Install once with Obtainium and new versions arrive by themselves. |
+| **Auto updates** | Install from Google Play for automatic app updates. Obtainium is also available for users who prefer GitHub releases. |
 
 <!-- This README grows with the app: every change that adds or changes a feature also adds a line to Features and Changelog. -->
 
@@ -102,17 +102,16 @@ clickable web version with a simulated trainer and example lifters. Nothing to i
 
 ## Install
 
-Android only (Android 8 or newer).
+### Android (Android 8 or newer)
 
-1. Install [Obtainium](https://github.com/ImranR98/Obtainium/releases) on your phone or tablet.
-   It installs apps straight from GitHub and keeps them updated.
-2. In Obtainium, tap **Add app**, paste `https://github.com/NielsNotsmurf/Cable-4-Vitruvian` and
-   tap **Add**, then **Install**. Allow Obtainium to install apps when Android asks.
-3. Open Cable, follow the welcome steps and connect to your trainer over Bluetooth.
+**Recommended: install Cable from Google Play.** This is the easiest way to install the app and receive updates automatically:
 
-Without Obtainium: open [Releases](https://github.com/NielsNotsmurf/Cable-4-Vitruvian/releases)
-on your phone and tap the `.apk` of the latest version. You then have to repeat this for
-every update.
+[**Get Cable on Google Play**](https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable)
+
+Alternative installation methods:
+
+- **Obtainium:** install [Obtainium](https://github.com/ImranR98/Obtainium/releases), add `https://github.com/NielsNotsmurf/Cable-4-Vitruvian`, and install Cable. Obtainium can keep GitHub releases up to date.
+- **APK:** download the latest APK directly from [GitHub Releases](https://github.com/NielsNotsmurf/Cable-4-Vitruvian/releases). Updates need to be installed manually.
 
 > [!NOTE]
 > **Installed Cable before 2026-10-29?** Cable now has its own app ID, so it installs next to Project Phoenix
@@ -186,9 +185,9 @@ does not work on your unit, please
 No. Cable is an independent community project, not affiliated with or endorsed by Vitruvian.
 
 **iPhone?**
-Yes, through the web app, which is still a beta. Safari can only show a simulated
-trainer; to train with your trainer, open the web app in the free Bluefy browser. A real iPhone
-app through TestFlight comes once the [sponsor goal](#support) is reached. See
+The web app is available now, but is still a beta. Safari can only show a simulated
+trainer; to train with your trainer, open the web app in the free Bluefy browser. I'm now working
+towards a native iPhone and iPad app, with TestFlight as the next milestone. See
 [Web app](#web-app-beta-iphone-ipad-and-any-browser).
 
 **Will I lose my data from the official app?**
@@ -206,6 +205,7 @@ no imports from `:app`).
 
 ## Changelog
 
+- **2026-12-02:** Cable is available on Google Play. The rest timer now keeps running when you switch to another app.
 - **2026-11-18:** Settings shows the price: €35 once to use Cable, versus €35 a month for the official app.
   A short donation request shows once a month, with Later and Don't show again (app and web).
 - **2026-11-16:** Tester feedback: the rest starts by itself after a set, then a Continue screen to change
@@ -225,7 +225,7 @@ no imports from `:app`).
   Bluefy on iOS older than 18.2).
 - Settings → Warm-up reps (1 to 3) sets how many reps measure the range of motion. "Reset ROM" on the
   live screen starts the set over to measure it again. In the app and the web app.
-- **Sponsor goal:** about €200 for TestFlight (iPhone, iPad) and the Play Store; see [Support](#support).
+- **iOS development:** Google Play is live for Android; the remaining store milestone is TestFlight for iPhone and iPad. See [Support](#support).
 - **2.0, with the web app as a beta:** Cable as an installable web app for iPhone, iPad, tablets and computers,
   with the trainer and heart rate over Web Bluetooth, the same screens as the app, offline use
   and backups. On wide screens (also Android tablets) the tabs move to a rail on the left.
@@ -280,16 +280,9 @@ you can **[donate on GoFundMe](https://gofund.me/0a5d05a21)** (no account needed
 too, under Settings, "Support Cable". Stars, bug reports
 and sharing the app with other Vitruvian owners help just as much.
 
-**Goal: about €200 for real iPhone and Play Store apps.**
+**Next milestone: TestFlight for iPhone and iPad.**
 
-| What | Cost |
-| --- | --- |
-| Apple Developer Program, two years | $99 a year, $198 |
-| Google Play developer account | $25, once |
-
-When donations reach it, Cable moves to TestFlight on iPhone and iPad (no Bluefy needed) and to
-the Play Store (updates without Obtainium). Until then the web app and the APK stay the way to
-get Cable. Every donation goes to these accounts first.
+Google Play is already live for Android, so the remaining store-related cost is the Apple Developer Program ($99 per year). Donations help cover that account and the ongoing development needed to get Cable onto TestFlight. Until the native iOS version is ready, iPhone and iPad users can use the web app (with Bluefy for real trainer Bluetooth).
 
 ## Credits
 
