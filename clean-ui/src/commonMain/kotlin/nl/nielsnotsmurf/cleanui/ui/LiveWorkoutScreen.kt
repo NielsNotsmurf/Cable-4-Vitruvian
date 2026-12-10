@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import nl.nielsnotsmurf.cleanui.model.EchoLevelChoice
 import androidx.compose.foundation.layout.size
@@ -60,6 +61,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,6 +74,7 @@ import nl.nielsnotsmurf.cleanui.model.HistoryEntry
 import nl.nielsnotsmurf.cleanui.model.LivePhase
 import nl.nielsnotsmurf.cleanui.model.LiveWorkout
 import nl.nielsnotsmurf.cleanui.model.TrainerConnection
+import nl.nielsnotsmurf.cleanui.model.TrainingMode
 import nl.nielsnotsmurf.cleanui.model.WeightUnit
 import nl.nielsnotsmurf.cleanui.theme.CleanColors
 import nl.nielsnotsmurf.cleanui.ui.components.ExerciseDemo
@@ -80,6 +83,7 @@ import nl.nielsnotsmurf.cleanui.ui.components.GhostButton
 import nl.nielsnotsmurf.cleanui.ui.components.PrimaryButton
 import nl.nielsnotsmurf.cleanui.ui.components.TrainerSearchHint
 import nl.nielsnotsmurf.cleanui.ui.components.ConnectionPill
+import nl.nielsnotsmurf.cleanui.ui.components.CleanFilterChip
 import nl.nielsnotsmurf.cleanui.ui.components.LoadText
 import nl.nielsnotsmurf.cleanui.platform.nowMillis
 import nl.nielsnotsmurf.cleanui.platform.formatClock
@@ -126,11 +130,17 @@ fun LiveWorkoutScreen(
     /** Echo exercises: the level of the coming set, shown instead of weight and %; null otherwise. */
     echoLevel: EchoLevelChoice? = null,
     onEchoLevel: (EchoLevelChoice) -> Unit = {},
+    /** Switches the coming (and later) sets of this exercise to another mode; Echo also takes its eccentric %. */
+    onMode: (TrainingMode, Int) -> Unit = { _, _ -> },
+    /** The coming set only: as many reps as possible, or not. */
+    onAmrap: (Boolean) -> Unit = {},
     /** The routine's name when this exercise was changed by hand and the routine doesn't have it yet. */
     routineNudge: String? = null,
     onUpdateRoutine: () -> Unit = {},
     /** Connects to the trainer again when the link dropped during the workout. */
     onConnect: () -> Unit = {},
+    /** Runs the sets on a simulated trainer; null where that isn't offered. */
+    onSimulate: (() -> Unit)? = null,
     onFinishSet: () -> Unit = {},
     onRestartSet: () -> Unit = {},
     onMoveSet: (Int) -> Unit = {},
@@ -182,9 +192,8 @@ fun LiveWorkoutScreen(
     LaunchedEffect(live.warmupDone) {
         if (live.warmupDone && live.phase == LivePhase.LIFTING && live.warmupTarget > 0) CleanSounds.play(Sfx.WARMUP_DONE)
     }
-    LaunchedEffect(live.phase, live.restSeconds) {
-        if (live.phase == LivePhase.RESTING && live.restSeconds in 1..3) CleanSounds.play(Sfx.TICK)
-    }
+    // The rest's 3-2-1 ticks and final beep are queued with the platform (CleanViewModel), so they
+    // also sound in the background; ticking here as well would double them.
 
     Column(Modifier.fillMaxSize().background(CleanColors.Background)) {
         TopBar(live, heartRate, onClose = { if (busy) confirmStop = true else onDone() })
@@ -215,7 +224,7 @@ fun LiveWorkoutScreen(
                         Waiting("Getting the trainer ready")
                         TrainerSearchHint(connection, waiting = true, modifier = Modifier.padding(top = 16.dp))
                         if (connection !is TrainerConnection.Connected) {
-                            Box(Modifier.padding(top = 16.dp)) { ConnectionPill(connection, onConnect = onConnect) }
+                            Box(Modifier.padding(top = 16.dp)) { ConnectionPill(connection, onConnect = onConnect, onSimulate = onSimulate) }
                         }
                     }
                     LivePhase.COUNTDOWN -> BigNumber(live.countdown.toString(), "Get set")
@@ -246,7 +255,16 @@ fun LiveWorkoutScreen(
                             GhostButton("Exercise ›", onClick = { onMoveExercise(1) }, modifier = Modifier.weight(1f))
                         }
                     }
-                    if (live.restSeconds > 0) PrimaryButton("Skip rest", onClick = onSkipRest)
+                    if (!attemptMode && connection !is TrainerConnection.Connected) {
+                        // The trainer went to sleep or out of reach: connect again and carry on at this set.
+                        Text(
+                            if (connection == TrainerConnection.Connecting) "Connecting to your Vitruvian…"
+                            else "Trainer disconnected. Switch it on and tap Connect: you'll carry on at this set.",
+                            style = MaterialTheme.typography.bodySmall, color = CleanColors.Muted
+                        )
+                        if (connection == TrainerConnection.Connecting) GhostButton("Connecting…", onClick = {})
+                        else PrimaryButton("Connect trainer", onClick = onConnect, accent = true)
+                    } else if (live.restSeconds > 0) PrimaryButton("Skip rest", onClick = onSkipRest)
                     else PrimaryButton("Continue", onClick = onSkipRest, accent = true)
                 }
                 LivePhase.SET_DONE -> if (!attemptMode) PrimaryButton("Continue", onClick = onContinue, accent = true)
@@ -268,6 +286,15 @@ fun LiveWorkoutScreen(
             val settingUp = !attemptMode && live.phase == LivePhase.RESTING && (live.restSeconds == 0 || !holdAfterRest)
             if (settingUp) {
                 val step = if (unit == WeightUnit.LB) 0.45359f else 0.5f
+                // Mode and AMRAP of the coming set, e.g. Echo and as many reps as possible for a hard last set.
+                live.mode?.let { mode ->
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TrainingMode.entries.forEach { m ->
+                            CleanFilterChip(m.label, selected = mode == m, onClick = { if (m != mode) onMode(m, live.eccentricPercent) })
+                        }
+                        CleanFilterChip("AMRAP", selected = live.amrap, onClick = { onAmrap(!live.amrap) })
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (echoLevel != null) {
                         // Echo sets no weight: the trainer pushes back as hard as the level says.
@@ -294,6 +321,16 @@ fun LiveWorkoutScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                }
+                if (echoLevel != null && live.mode == TrainingMode.ECHO) {
+                    // The trainer's eccentric steps.
+                    val steps = listOf(0, 50, 75, 100, 125, 150)
+                    val ecc = live.eccentricPercent
+                    Stepper(
+                        "Eccentric (on the way down)", "$ecc%",
+                        onMinus = { steps.lastOrNull { it < ecc }?.let { onMode(TrainingMode.ECHO, it) } },
+                        onPlus = { steps.firstOrNull { it > ecc }?.let { onMode(TrainingMode.ECHO, it) } }
+                    )
                 }
                 if (percent != null && echoLevel == null) PercentSlider(percent, onPercent)
                 if (percent != null && echoLevel == null && oneRepMaxUpdate != null) {
@@ -410,7 +447,7 @@ private fun BigNumber(value: String, caption: String, color: Color = CleanColors
             },
             label = "number"
         ) { v ->
-            Text(v, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = color, lineHeight = 128.sp)
+            Text(v, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = color, lineHeight = 128.sp, style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = TABULAR))
         }
         Text(caption, style = MaterialTheme.typography.titleMedium, color = CleanColors.Muted)
     }
@@ -424,13 +461,19 @@ private fun Lifting(live: LiveWorkout, fmt: (Float) -> String, history: List<His
                 if (live.warmupDone) {
                     // The rep being lifted now, not the reps already done.
                     val current = live.targetReps?.let { (live.reps + 1).coerceAtMost(it) } ?: (live.reps + 1)
-                    BigNumber(current.toString(), live.targetReps?.let { "rep of $it" } ?: "rep")
-                    live.autoStopSeconds?.let {
+                    // The countdown sits on its own line below the number, never on top of it. Its
+                    // space is always kept, so the number doesn't move when the countdown starts.
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        BigNumber(current.toString(), live.targetReps?.let { "rep of $it" } ?: "rep")
+                        val stopIn = live.autoStopSeconds
                         Text(
-                            "Stopping in ${it}s, the load lets go",
-                            Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = CleanColors.Muted
+                            "Stopping in ${stopIn ?: 5}s, the load lets go",
+                            Modifier.padding(top = 8.dp, start = 8.dp, end = 8.dp).alpha(if (stopIn != null) 1f else 0f),
+                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = TABULAR),
+                            color = CleanColors.Muted,
+                            textAlign = TextAlign.Center,
+                            minLines = 2,
+                            maxLines = 2
                         )
                     }
                 } else {
@@ -439,8 +482,15 @@ private fun Lifting(live: LiveWorkout, fmt: (Float) -> String, history: List<His
                 }
             }
             // What the cables pull right now, big enough to read from the handles.
+            // Its width is fixed to the widest load ("888.8 kg"), so a load that changes between
+            // "46 kg" and "46.5 kg" (Echo) doesn't resize the rep box and make the rep number jump.
             Column(Modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                LoadText(fmt(live.liveLoadKg), cables, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold))
+                val loadStyle = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = TABULAR)
+                val liveLoad = fmt(live.liveLoadKg)
+                Box(contentAlignment = Alignment.Center) {
+                    LoadText("888.8" + liveLoad.dropWhile { it != ' ' }, cables, style = loadStyle, modifier = Modifier.alpha(0f))
+                    LoadText(liveLoad, cables, style = loadStyle)
+                }
                 Text("pulling now", style = MaterialTheme.typography.labelMedium, color = CleanColors.Muted)
             }
             PositionBar(live.position)
@@ -635,3 +685,6 @@ private fun Finished(
         Averages(live, fmt, history, cables)
     }
 }
+
+/** Same-width digits, so numbers that change don't shift the text around them. */
+private const val TABULAR = "tnum"

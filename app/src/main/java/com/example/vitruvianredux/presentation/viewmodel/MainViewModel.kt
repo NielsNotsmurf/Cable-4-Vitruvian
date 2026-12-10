@@ -45,6 +45,7 @@ import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.math.ceil
+import nl.nielsnotsmurf.cleanui.logic.FailureDetector
 
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -583,6 +584,9 @@ class MainViewModel @Inject constructor(
     // This handles exercises like bench press where bar rests on chest with cables still partially extended
     private var stallDetectionStartTime: Long? = null
 
+    /** Normal rep sets: the shared stand-still safety stop (same rules as the web app). */
+    private val stallDetector = FailureDetector(stopAtBottom = false)
+
     private var autoStartJob: Job? = null
     private var restTimerJob: Job? = null
     private var connectionJob: Job? = null  // Track connection attempt for cancellation
@@ -916,6 +920,7 @@ class MainViewModel @Inject constructor(
                 checkStallStop(metric)
             } else {
                 stallDetectionStartTime = null
+                stallDetector.reset()
                 resetAutoStopTimer()
             }
         } else {
@@ -1022,17 +1027,21 @@ class MainViewModel @Inject constructor(
             val stallElapsed = (System.currentTimeMillis() - stallStart) / 1000f
 
             // If stalled long enough, trigger auto-stop
-            if (stallElapsed >= STALL_DURATION_SECONDS) {
+            // Grace period first (shared with the web app): the turnaround of a rep or a short
+            // pause never shows the countdown; it only starts after standing still this long.
+            val grace = FailureDetector.STALL_GRACE_SECONDS
+            if (stallElapsed >= grace + STALL_DURATION_SECONDS) {
                 Timber.d("⏹️ Auto-stop TRIGGERED via STALL DETECTION - no movement for ${STALL_DURATION_SECONDS}s")
                 triggerAutoStop()
                 return
             }
 
             // Update UI with stall progress (always update when timer is active)
-            val stallProgress = (stallElapsed / STALL_DURATION_SECONDS).coerceIn(0f, 1f)
-            val stallRemaining = (STALL_DURATION_SECONDS - stallElapsed).coerceAtLeast(0f)
+            val counting = stallElapsed - grace
+            val stallProgress = (counting / STALL_DURATION_SECONDS).coerceIn(0f, 1f)
+            val stallRemaining = (STALL_DURATION_SECONDS - counting).coerceAtLeast(0f)
 
-            if (autoStopStartTime == null || stallElapsed > (System.currentTimeMillis() - autoStopStartTime!!) / 1000f) {
+            if (counting >= 0f && (autoStopStartTime == null || stallElapsed > (System.currentTimeMillis() - autoStopStartTime!!) / 1000f)) {
                 _autoStopState.value = AutoStopUiState(
                     isActive = true,
                     progress = stallProgress,
@@ -1147,26 +1156,24 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    /** Ends a normal set when the handles stand still for [STALL_DURATION_SECONDS] while in use. */
+    /**
+     * Ends a normal set when the handles stand still while in use, with the same shared rules as the
+     * web app ([FailureDetector]): nothing shows during a short grace period, so the turnaround of a
+     * rep or a short pause never brings up the countdown.
+     */
     private fun checkStallStop(metric: WorkoutMetric) {
-        val maxVelocity = maxOf(kotlin.math.abs(metric.velocityA), kotlin.math.abs(metric.velocityB))
-        val inUse = maxOf(metric.positionA, metric.positionB) > STALL_MIN_POSITION || repCounter.hasMeaningfulRange()
-        if (maxVelocity < STALL_VELOCITY_LOW && inUse && stallDetectionStartTime == null) {
-            stallDetectionStartTime = System.currentTimeMillis()
-        } else if (maxVelocity > STALL_VELOCITY_HIGH) {
-            stallDetectionStartTime = null
-        }
-        val start = stallDetectionStartTime ?: return resetAutoStopTimer()
-        val elapsed = (System.currentTimeMillis() - start) / 1000f
-        if (elapsed >= STALL_DURATION_SECONDS) {
-            stallDetectionStartTime = null
+        val left = stallDetector.update(maxOf(metric.positionA, metric.positionB), android.os.SystemClock.elapsedRealtime())
+        if (stallDetector.shouldStop) {
+            stallDetector.reset()
             requestAutoStop()
             return
         }
+        if (left == null) return resetAutoStopTimer()
+        val total = FailureDetector.STALL_SECONDS
         _autoStopState.value = AutoStopUiState(
             isActive = true,
-            progress = (elapsed / STALL_DURATION_SECONDS).coerceIn(0f, 1f),
-            secondsRemaining = ceil(STALL_DURATION_SECONDS - elapsed).toInt()
+            progress = (1f - left / total).coerceIn(0f, 1f),
+            secondsRemaining = left
         )
     }
 
@@ -1227,6 +1234,11 @@ class MainViewModel @Inject constructor(
      * If already connected, immediately calls onConnected.
      * If not connected, starts scan and shows device selection dialog.
      */
+    /** "Simulate": the coming sets run on a simulated trainer until Disconnect (same as the web app). */
+    fun useSimulatedTrainer() {
+        (bleRepository as? com.example.vitruvianredux.data.repository.SimulatingBleRepository)?.enable()
+    }
+
     fun ensureConnection(onConnected: () -> Unit, onFailed: () -> Unit = {}) {
         // Cancel any existing connection attempt before starting a new one
         connectionJob?.cancel()
@@ -1950,6 +1962,34 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    /** During rest: the mode of the coming set and the later sets of this exercise (e.g. Echo for a hard last set). */
+    fun adjustUpcomingWorkoutType(type: WorkoutType) {
+        if (_workoutState.value !is WorkoutState.Resting) return
+        _workoutParameters.value = _workoutParameters.value.copy(workoutType = type)
+        updateLoadedExercise { ex ->
+            ex.copy(
+                workoutType = type,
+                echoLevel = (type as? WorkoutType.Echo)?.level ?: ex.echoLevel,
+                eccentricLoad = (type as? WorkoutType.Echo)?.eccentricLoad ?: ex.eccentricLoad
+            )
+        }
+    }
+
+    /** During rest: the coming set only runs as many reps as possible (or back to its target reps). */
+    fun setUpcomingAmrap(amrap: Boolean) {
+        if (_workoutState.value !is WorkoutState.Resting) return
+        val routine = _loadedRoutine.value
+        val ex = routine?.exercises?.getOrNull(_currentExerciseIndex.value)
+        val setIdx = _exerciseTurnCount.value / _workoutParticipants.value.size.coerceAtLeast(1)
+        val p = _workoutParameters.value
+        val reps = p.reps.takeIf { it > 0 } ?: ex?.setReps?.filterNotNull()?.firstOrNull() ?: 10
+        _workoutParameters.value = p.copy(isAMRAP = amrap, reps = reps)
+        _parametersModifiedDuringRest.value = true
+        updateLoadedExercise { e ->
+            e.copy(setReps = e.setReps.mapIndexed { i, v -> if (i == setIdx) (if (amrap) null else reps) else v })
+        }
+    }
+
     private fun updateLoadedExercise(transform: (RoutineExercise) -> RoutineExercise) {
         val routine = _loadedRoutine.value ?: return
         val i = _currentExerciseIndex.value
@@ -2506,6 +2546,7 @@ class MainViewModel @Inject constructor(
     private fun resetAutoStopState() {
         autoStopStartTime = null
         stallDetectionStartTime = null  // Reset stall detection timer (Issue #204)
+        stallDetector.reset()
         autoStopTriggered.set(false)
         autoStopStopRequested.set(false)
         _autoStopState.value = AutoStopUiState()

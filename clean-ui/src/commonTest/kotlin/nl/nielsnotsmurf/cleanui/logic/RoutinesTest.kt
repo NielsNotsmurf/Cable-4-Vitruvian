@@ -60,4 +60,10 @@ class RoutinesTest {
         assertEquals(TrainingMode.TUT, Routines.modeFor(r.mode, r.perExercise, "a"))
         assertEquals(4, Routines.setsFor(r.sets, r.perExercise, "b"))
     }
+
+    @Test
+    fun `a raise waiting for confirmation survives saving`() {
+        val raised = r.copy(percent = 62, raisedFrom = 60)
+        assertEquals(listOf(raised), Routines.decode(Routines.encode(listOf(raised))))
+    }
 }

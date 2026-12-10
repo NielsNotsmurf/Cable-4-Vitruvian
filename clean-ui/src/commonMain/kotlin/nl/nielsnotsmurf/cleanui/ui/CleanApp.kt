@@ -379,7 +379,8 @@ private fun SignedInApp(
                             },
                             onRowShown = vm::requestEstimates,
                             onDisconnect = vm::disconnectTrainer,
-                            onConnect = vm::connectTrainer
+                            onConnect = vm::connectTrainer,
+                            onSimulate = vm::useSimulatedTrainer.takeIf { vm.canSimulate }
                         )
                     }
                     composable(
@@ -431,7 +432,8 @@ private fun SignedInApp(
                             onProtocolTester = { nav.navigate(ClassicScreen.PROTOCOL_TESTER.route) },
                             onSwitchToClassic = vm::switchToClassic,
                             onDisconnect = vm::disconnectTrainer,
-                            onConnect = vm::connectTrainer
+                            onConnect = vm::connectTrainer,
+                            onSimulate = vm::useSimulatedTrainer.takeIf { vm.canSimulate }
                         )
                     }
                     composable(CleanRoutes.DATA) {
@@ -471,6 +473,7 @@ private fun SignedInApp(
                         )
                     }
                     composable(CleanRoutes.WORKOUT_PLAN) {
+                        var askRaise by remember { mutableStateOf(false) }
                         val w = builtWorkout
                         if (w == null) {
                             LaunchedEffect(Unit) { nav.popBackStack(CleanRoutes.WORKOUT_PLAN, inclusive = true) }
@@ -497,11 +500,28 @@ private fun SignedInApp(
                                 onMove = vm::moveInWorkout,
                                 onGroupByEquipment = vm::groupWorkoutByEquipment,
                                 onStart = {
-                                    vm.startBuiltWorkout {
+                                    if (vm.pendingRaise(w) != null) askRaise = true
+                                    else vm.startBuiltWorkout {
                                         nav.navigate(CleanRoutes.ACTIVE_WORKOUT) { popUpTo(CleanRoutes.TRAIN) }
                                     }
                                 }
                             )
+                            val raise = vm.pendingRaise(w)
+                            if (askRaise && raise != null) {
+                                val start = { skip: Boolean ->
+                                    askRaise = false
+                                    vm.startBuiltWorkout(skipRaise = skip) {
+                                        nav.navigate(CleanRoutes.ACTIVE_WORKOUT) { popUpTo(CleanRoutes.TRAIN) }
+                                    }
+                                }
+                                ProgressiveOverloadDialog(
+                                    from = raise.first,
+                                    to = raise.second,
+                                    onGo = { start(false) },
+                                    onSkip = { start(true) },
+                                    onDismiss = { askRaise = false }
+                                )
+                            }
                         }
                     }
                     composable(CleanRoutes.SETUP) {
@@ -607,9 +627,12 @@ private fun SignedInApp(
                                 onUpdateOneRepMax = vm::updateOneRepMaxFromLive,
                                 echoLevel = liveEchoLevel,
                                 onEchoLevel = vm::adjustLiveEchoLevel,
+                                onMode = vm::adjustLiveMode,
+                                onAmrap = vm::setLiveAmrap,
                                 routineNudge = liveRoutineNudge,
                                 onUpdateRoutine = vm::saveLiveEditToRoutine,
                                 onConnect = vm::connectTrainer,
+                                onSimulate = vm::useSimulatedTrainer.takeIf { vm.canSimulate },
                                 onFinishSet = gateway::finishSetEarly,
                                 onRestartSet = gateway::restartSet,
                                 onMoveSet = gateway::moveSet,
@@ -819,5 +842,27 @@ private fun Modifier.edgeGlow(color: Color, width: Dp = 14.dp, alpha: Float = 0.
         Brush.horizontalGradient(listOf(clear, c), startX = size.width - w, endX = size.width),
         topLeft = Offset(size.width - w, 0f),
         size = Size(w, size.height)
+    )
+}
+
+/**
+ * Asked when a routine starts after its automatic weight increase (progressive overload).
+ * "Skip this time" trains at the old % for this session only; the routine keeps its schedule.
+ */
+@Composable
+private fun ProgressiveOverloadDialog(from: Int, to: Int, onGo: () -> Unit, onSkip: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CleanColors.Background,
+        title = { Text("Weights up ${to - from}%") },
+        text = {
+            Text(
+                "Progressive overload: this routine went up from $from% to $to% of your 1RM, so every " +
+                    "weight is ${to - from}% heavier than last time. Small steps like this keep you getting stronger.\n\n" +
+                    "Not feeling it today? Skip it and train at $from% this time. The routine stays at $to% and its schedule doesn't change."
+            )
+        },
+        confirmButton = { TextButton(onClick = onGo) { Text("Let's go", color = CleanColors.Accent) } },
+        dismissButton = { TextButton(onClick = onSkip) { Text("Skip this time") } }
     )
 }

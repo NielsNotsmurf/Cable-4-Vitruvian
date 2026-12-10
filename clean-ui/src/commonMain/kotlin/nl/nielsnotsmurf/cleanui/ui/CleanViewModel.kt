@@ -465,6 +465,8 @@ class CleanViewModel(
                     sets = next.sets,
                     reps = next.reps,
                     overridesKg = next.overridesKg,
+                    // A % picked by hand replaces the automatic raise: nothing left to confirm.
+                    raisedFrom = it.raisedFrom.takeIf { _ -> next.percent == it.percent },
                     mode = next.mode,
                     perExercise = next.perExercise,
                     amrap = next.amrap
@@ -538,6 +540,8 @@ class CleanViewModel(
     /** Lets go of the trainer, so it can be used by another phone or browser without a power cycle. */
     fun disconnectTrainer() = gateway.disconnectTrainer()
     fun connectTrainer() = gateway.connectTrainer()
+    val canSimulate: Boolean get() = gateway.canSimulate
+    fun useSimulatedTrainer() = gateway.useSimulatedTrainer()
 
     // ---- Routines ----
 
@@ -734,8 +738,27 @@ class CleanViewModel(
     val liveEchoLevel: StateFlow<EchoLevelChoice?> = combine(gateway.liveWorkout, _editsVersion) { live, _ ->
         val ex = liveExerciseId(live) ?: return@combine null
         val plan = livePlans.firstOrNull { it.exercise.id == ex } ?: return@combine null
-        if (plan.mode != TrainingMode.ECHO) null else liveEdits[ex]?.echoLevel ?: echoLevels[ex] ?: plan.echoLevel
+        // The mode can be switched for the coming set mid-workout; the host reports it.
+        if ((live?.mode ?: plan.mode) != TrainingMode.ECHO) null else liveEdits[ex]?.echoLevel ?: echoLevels[ex] ?: plan.echoLevel
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The mode of the coming and later sets of this exercise, e.g. Old School to Echo for a hard last set. */
+    fun adjustLiveMode(mode: TrainingMode, eccentricPercent: Int) {
+        viewModelScope.launch {
+            val live = gateway.liveWorkout.first()
+            // Switching to Echo starts at the level this exercise had, so the gateway and the stepper agree.
+            if (mode == TrainingMode.ECHO && live?.mode != TrainingMode.ECHO) {
+                val ex = liveExerciseId(live)
+                val level = ex?.let { liveEdits[it]?.echoLevel ?: echoLevels[it] ?: livePlans.firstOrNull { p -> p.exercise.id == it }?.echoLevel }
+                gateway.adjustNextMode(mode, eccentricPercent)
+                level?.let(gateway::adjustEchoLevel)
+            } else gateway.adjustNextMode(mode, eccentricPercent)
+            editsChanged()
+        }
+    }
+
+    /** The coming set only: as many reps as possible, or back to its target reps. */
+    fun setLiveAmrap(amrap: Boolean) = gateway.setNextAmrap(amrap)
 
     /** Echo levels changed during this workout (also once saved to the routine). */
     private val echoLevels = mutableMapOf<String, EchoLevelChoice>()
@@ -889,7 +912,8 @@ class CleanViewModel(
             val targets = keys.map { k -> run.targets[k.substringBefore('|')] ?: r.reps }
             if (Routines.earnsStep(done, now, keys.map { run.reps.getValue(it) }, run.expectedSets, targets)) {
                 val up = Routines.raise(done, 1, now)
-                up.copy(note = "Raised to ${up.percent}% on ${formatDate(now, "d MMM")}")
+                // Asked about when the routine starts next: "Let's go" or "Skip this time".
+                up.copy(note = "Raised to ${up.percent}% on ${formatDate(now, "d MMM")}", raisedFrom = done.raisedFrom ?: done.percent)
             } else done
         }
     }
@@ -932,8 +956,28 @@ class CleanViewModel(
         else w.lastUsedKg[relatedKey(lifterId, exercise.id)] ?: DEFAULT_LOAD_KG
     }
 
-    fun startBuiltWorkout(onStarted: () -> Unit) {
-        val w = _workout.value ?: return
+    /**
+     * The routine's automatic raise still waiting for the lifter's OK: (from %, to %), or null.
+     * Shown as a popup when the routine starts.
+     */
+    fun pendingRaise(w: BuiltWorkout): Pair<Int, Int>? {
+        val r = routines.value.firstOrNull { it.id == w.routineId } ?: return null
+        val from = r.raisedFrom ?: return null
+        return (from to w.percent).takeIf { from < w.percent }
+    }
+
+    /**
+     * Starts the workout. With [skipRaise] a pending automatic raise is left out for this session
+     * only: the loads go back to the % before it, while the routine keeps its new % and schedule
+     * (and asks again next time). Starting without it accepts the raise.
+     */
+    fun startBuiltWorkout(skipRaise: Boolean = false, onStarted: () -> Unit) {
+        val built = _workout.value ?: return
+        val raise = pendingRaise(built)
+        val w = if (raise != null && skipRaise) {
+            built.copy(percent = raise.first, overridesKg = Routines.scaleOverrides(built.overridesKg, built.percent, raise.first))
+        } else built
+        if (raise != null && !skipRaise) built.routineId?.let { id -> updateRoutine(id) { it.copy(raisedFrom = null) } }
         val lifters = state.value.activeLifters
         if (lifters.isEmpty() || w.exercises.isEmpty()) {
             _workout.update { it?.copy(error = if (lifters.isEmpty()) "Choose who's training first." else "Add an exercise first.") }

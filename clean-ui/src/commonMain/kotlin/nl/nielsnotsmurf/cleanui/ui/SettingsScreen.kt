@@ -86,7 +86,8 @@ fun SettingsScreen(
     onProtocolTester: () -> Unit,
     onSwitchToClassic: () -> Unit,
     onDisconnect: () -> Unit = {},
-    onConnect: () -> Unit = {}
+    onConnect: () -> Unit = {},
+    onSimulate: (() -> Unit)? = null
 ) {
     val me = state.lifters.firstOrNull { it.id == account.signedInId }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
@@ -99,7 +100,7 @@ fun SettingsScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Settings", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
-            ConnectionPill(state.connection, onDisconnect, onConnect)
+            ConnectionPill(state.connection, onDisconnect, onConnect, onSimulate)
         }
 
         if (me != null) {
