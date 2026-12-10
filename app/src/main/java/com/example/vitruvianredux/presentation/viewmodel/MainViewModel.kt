@@ -1234,6 +1234,11 @@ class MainViewModel @Inject constructor(
      * If already connected, immediately calls onConnected.
      * If not connected, starts scan and shows device selection dialog.
      */
+    /** "Simulate": the coming sets run on a simulated trainer until Disconnect (same as the web app). */
+    fun useSimulatedTrainer() {
+        (bleRepository as? com.example.vitruvianredux.data.repository.SimulatingBleRepository)?.enable()
+    }
+
     fun ensureConnection(onConnected: () -> Unit, onFailed: () -> Unit = {}) {
         // Cancel any existing connection attempt before starting a new one
         connectionJob?.cancel()

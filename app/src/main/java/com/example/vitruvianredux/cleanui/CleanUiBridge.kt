@@ -111,6 +111,8 @@ class CleanUiBridge(
 
     override fun disconnectTrainer() = vm.disconnect()
     override fun connectTrainer() = vm.ensureConnection(onConnected = {})
+    override val canSimulate: Boolean get() = true
+    override fun useSimulatedTrainer() = vm.useSimulatedTrainer()
 
     override val connection: Flow<TrainerConnection> = vm.connectionState.map {
         when (it) {

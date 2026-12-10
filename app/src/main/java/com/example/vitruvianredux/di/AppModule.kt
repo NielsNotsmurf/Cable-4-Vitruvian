@@ -20,6 +20,7 @@ import com.example.vitruvianredux.data.logger.ConnectionLogger
 import com.example.vitruvianredux.data.preferences.PreferencesManager
 import com.example.vitruvianredux.data.repository.BleRepository
 import com.example.vitruvianredux.data.repository.BleRepositoryImpl
+import com.example.vitruvianredux.data.repository.SimulatingBleRepository
 import com.example.vitruvianredux.data.repository.WorkoutRepository
 import com.example.vitruvianredux.data.repository.ExerciseRepository
 import com.example.vitruvianredux.data.repository.ExerciseRepositoryImpl
@@ -862,7 +863,7 @@ object AppModule {
     @Singleton
     fun provideBleRepository(
         impl: BleRepositoryImpl // Hilt will provide BleRepositoryImpl
-    ): BleRepository = impl
+    ): BleRepository = SimulatingBleRepository(impl) // "Simulate": a made-up trainer, as on the web
     
     @Provides
     @Singleton
