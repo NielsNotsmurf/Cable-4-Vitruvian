@@ -9,6 +9,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -73,7 +74,12 @@ data class Routine(
     /** exerciseId -> its own mode, sets or reps. */
     val perExercise: Map<String, ExerciseSettings> = emptyMap(),
     /** AMRAP on top of the mode: every set goes to failure and stops by itself. */
-    val amrap: Boolean = false
+    val amrap: Boolean = false,
+    /**
+     * The % before the last automatic raise, until the lifter accepts it ("Let's go") when
+     * starting the routine; null when there's nothing to confirm.
+     */
+    val raisedFrom: Int? = null
 )
 
 object Routines {
@@ -160,6 +166,7 @@ object Routines {
                 r.note?.let { put("note", it) }
                 put("mode", r.mode.name)
                 put("amrap", r.amrap)
+                r.raisedFrom?.let { put("raisedFrom", it) }
                 put("perExercise", JsonObject(r.perExercise.filterValues { !it.isDefault }.mapValues { (_, x) ->
                     buildJsonObject {
                         x.mode?.let { put("mode", it.name) }
@@ -198,6 +205,7 @@ object Routines {
                     note = str("note"),
                     mode = modeNamed(str("mode")) ?: TrainingMode.OLD_SCHOOL,
                     amrap = o["amrap"]?.jsonPrimitive?.booleanOrNull ?: false,
+                    raisedFrom = o["raisedFrom"]?.jsonPrimitive?.intOrNull,
                     perExercise = o["perExercise"]?.jsonObject?.mapValues { (_, v) ->
                         val x = v.jsonObject
                         ExerciseSettings(

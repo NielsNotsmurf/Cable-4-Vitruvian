@@ -12,7 +12,9 @@ import kotlin.math.sin
 
 /** The app's little bops and boops. */
 enum class Sfx {
-    TAP, NAV, TICK, GO, REP, WARMUP_DONE, SET_DONE, REST_OVER, SUCCESS, MISS
+    TAP, NAV, TICK, GO, REP, WARMUP_DONE, SET_DONE, REST_OVER, SUCCESS, MISS,
+    /** The last 3 s of a rest: three ticks one second apart, then [REST_OVER]. */
+    REST_END
 }
 
 /**
@@ -41,13 +43,22 @@ object CleanSounds {
         Sfx.REST_OVER -> listOf(Note(1568.0, 90), Note(0.0, 60), Note(1568.0, 90), Note(0.0, 60), Note(2093.0, 200)) to 0.55f
         Sfx.SUCCESS -> listOf(Note(1047.0, 100), Note(1319.0, 100), Note(1568.0, 100), Note(2093.0, 120), Note(1568.0, 80), Note(2093.0, 300)) to 0.5f
         Sfx.MISS -> listOf(Note(523.0, 140), Note(392.0, 260)) to 0.45f
+        Sfx.REST_END -> List(REST_TICKS) { listOf(Note(880.0, 110), Note(0.0, 890)) }.flatten() + notes(Sfx.REST_OVER).first to 0.55f
     }
 
-    /** Queues the rest-over beep [delayMs] from now; it plays even when the app is in the background. */
+    /**
+     * Queues the end of a rest that ends [delayMs] from now: the 3-2-1 ticks and the rest-over beep,
+     * as one sound on the platform's clock, so all of it plays when the app is in the background or
+     * the screen is off (the screen can't tick then). A shorter rest only gets the final beep.
+     */
     fun scheduleRestOver(delayMs: Long) {
         if (!workoutEnabled) return
-        schedulePcm(Sfx.REST_OVER, delayMs) { val (seq, volume) = notes(Sfx.REST_OVER); render(seq, volume) }
+        val sfx = if (delayMs >= REST_TICKS * 1000L) Sfx.REST_END else Sfx.REST_OVER
+        val lead = if (sfx == Sfx.REST_END) REST_TICKS * 1000L else 0L
+        schedulePcm(sfx, delayMs - lead) { val (seq, volume) = notes(sfx); render(seq, volume) }
     }
+
+    private const val REST_TICKS = 3
 
     /** Drops a queued rest-over beep (rest skipped or workout stopped). */
     fun cancelRestOver() = cancelScheduledPcm()

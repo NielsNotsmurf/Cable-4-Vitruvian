@@ -473,6 +473,7 @@ private fun SignedInApp(
                         )
                     }
                     composable(CleanRoutes.WORKOUT_PLAN) {
+                        var askRaise by remember { mutableStateOf(false) }
                         val w = builtWorkout
                         if (w == null) {
                             LaunchedEffect(Unit) { nav.popBackStack(CleanRoutes.WORKOUT_PLAN, inclusive = true) }
@@ -499,11 +500,28 @@ private fun SignedInApp(
                                 onMove = vm::moveInWorkout,
                                 onGroupByEquipment = vm::groupWorkoutByEquipment,
                                 onStart = {
-                                    vm.startBuiltWorkout {
+                                    if (vm.pendingRaise(w) != null) askRaise = true
+                                    else vm.startBuiltWorkout {
                                         nav.navigate(CleanRoutes.ACTIVE_WORKOUT) { popUpTo(CleanRoutes.TRAIN) }
                                     }
                                 }
                             )
+                            val raise = vm.pendingRaise(w)
+                            if (askRaise && raise != null) {
+                                val start = { skip: Boolean ->
+                                    askRaise = false
+                                    vm.startBuiltWorkout(skipRaise = skip) {
+                                        nav.navigate(CleanRoutes.ACTIVE_WORKOUT) { popUpTo(CleanRoutes.TRAIN) }
+                                    }
+                                }
+                                ProgressiveOverloadDialog(
+                                    from = raise.first,
+                                    to = raise.second,
+                                    onGo = { start(false) },
+                                    onSkip = { start(true) },
+                                    onDismiss = { askRaise = false }
+                                )
+                            }
                         }
                     }
                     composable(CleanRoutes.SETUP) {
@@ -824,5 +842,27 @@ private fun Modifier.edgeGlow(color: Color, width: Dp = 14.dp, alpha: Float = 0.
         Brush.horizontalGradient(listOf(clear, c), startX = size.width - w, endX = size.width),
         topLeft = Offset(size.width - w, 0f),
         size = Size(w, size.height)
+    )
+}
+
+/**
+ * Asked when a routine starts after its automatic weight increase (progressive overload).
+ * "Skip this time" trains at the old % for this session only; the routine keeps its schedule.
+ */
+@Composable
+private fun ProgressiveOverloadDialog(from: Int, to: Int, onGo: () -> Unit, onSkip: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CleanColors.Background,
+        title = { Text("Weights up ${to - from}%") },
+        text = {
+            Text(
+                "Progressive overload: this routine went up from $from% to $to% of your 1RM, so every " +
+                    "weight is ${to - from}% heavier than last time. Small steps like this keep you getting stronger.\n\n" +
+                    "Not feeling it today? Skip it and train at $from% this time. The routine stays at $to% and its schedule doesn't change."
+            )
+        },
+        confirmButton = { TextButton(onClick = onGo) { Text("Let's go", color = CleanColors.Accent) } },
+        dismissButton = { TextButton(onClick = onSkip) { Text("Skip this time") } }
     )
 }
