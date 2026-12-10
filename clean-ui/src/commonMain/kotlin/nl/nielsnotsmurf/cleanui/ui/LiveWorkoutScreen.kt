@@ -192,9 +192,8 @@ fun LiveWorkoutScreen(
     LaunchedEffect(live.warmupDone) {
         if (live.warmupDone && live.phase == LivePhase.LIFTING && live.warmupTarget > 0) CleanSounds.play(Sfx.WARMUP_DONE)
     }
-    LaunchedEffect(live.phase, live.restSeconds) {
-        if (live.phase == LivePhase.RESTING && live.restSeconds in 1..3) CleanSounds.play(Sfx.TICK)
-    }
+    // The rest's 3-2-1 ticks and final beep are queued with the platform (CleanViewModel), so they
+    // also sound in the background; ticking here as well would double them.
 
     Column(Modifier.fillMaxSize().background(CleanColors.Background)) {
         TopBar(live, heartRate, onClose = { if (busy) confirmStop = true else onDone() })
