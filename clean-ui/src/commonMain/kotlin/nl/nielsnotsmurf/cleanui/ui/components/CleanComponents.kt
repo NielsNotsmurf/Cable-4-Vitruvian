@@ -335,7 +335,33 @@ private fun StepperKey(symbol: String, onClick: () -> Unit, size: Dp = 48.dp) {
 }
 
 @Composable
-fun ConnectionPill(connection: TrainerConnection, onDisconnect: (() -> Unit)? = null, onConnect: (() -> Unit)? = null) {
+fun ConnectionPill(
+    connection: TrainerConnection,
+    onDisconnect: (() -> Unit)? = null,
+    onConnect: (() -> Unit)? = null,
+    /** Offered next to Connect: train on a simulated trainer, e.g. to try a workout without a Vitruvian. */
+    onSimulate: (() -> Unit)? = null
+) {
+    val canSimulate = onSimulate != null && (connection is TrainerConnection.Disconnected || connection is TrainerConnection.Failed)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        StatusPill(connection, onDisconnect, onConnect)
+        if (canSimulate) {
+            Text(
+                "Simulate",
+                style = MaterialTheme.typography.labelMedium,
+                color = CleanColors.Accent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .border(1.dp, CleanColors.Line, RoundedCornerShape(50))
+                    .clickable(role = Role.Button) { onSimulate?.invoke() }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusPill(connection: TrainerConnection, onDisconnect: (() -> Unit)?, onConnect: (() -> Unit)?) {
     val (color, text) = when (connection) {
         is TrainerConnection.Connected -> CleanColors.Success to connection.deviceName
         TrainerConnection.Connecting -> CleanColors.Accent to "Connecting"

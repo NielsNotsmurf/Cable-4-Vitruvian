@@ -538,6 +538,8 @@ class CleanViewModel(
     /** Lets go of the trainer, so it can be used by another phone or browser without a power cycle. */
     fun disconnectTrainer() = gateway.disconnectTrainer()
     fun connectTrainer() = gateway.connectTrainer()
+    val canSimulate: Boolean get() = gateway.canSimulate
+    fun useSimulatedTrainer() = gateway.useSimulatedTrainer()
 
     // ---- Routines ----
 

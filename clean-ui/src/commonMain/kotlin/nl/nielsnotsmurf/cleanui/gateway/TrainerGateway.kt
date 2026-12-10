@@ -50,6 +50,12 @@ interface TrainerGateway {
     /** Connects to the trainer again (the user tapped "Not connected"), also in the middle of a workout. */
     fun connectTrainer() {}
 
+    /** True where sets can run on a simulated trainer instead of a real one. */
+    val canSimulate: Boolean get() = false
+
+    /** Runs the coming sets on a simulated trainer, also with Bluetooth on, until the user connects a real one. */
+    fun useSimulatedTrainer() {}
+
     /**
      * Live heart rate of whoever lifts next (the rotation's performer, else the active profile),
      * or null when that person has no sensor broadcasting.

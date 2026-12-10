@@ -61,6 +61,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -138,6 +139,8 @@ fun LiveWorkoutScreen(
     onUpdateRoutine: () -> Unit = {},
     /** Connects to the trainer again when the link dropped during the workout. */
     onConnect: () -> Unit = {},
+    /** Runs the sets on a simulated trainer; null where that isn't offered. */
+    onSimulate: (() -> Unit)? = null,
     onFinishSet: () -> Unit = {},
     onRestartSet: () -> Unit = {},
     onMoveSet: (Int) -> Unit = {},
@@ -222,7 +225,7 @@ fun LiveWorkoutScreen(
                         Waiting("Getting the trainer ready")
                         TrainerSearchHint(connection, waiting = true, modifier = Modifier.padding(top = 16.dp))
                         if (connection !is TrainerConnection.Connected) {
-                            Box(Modifier.padding(top = 16.dp)) { ConnectionPill(connection, onConnect = onConnect) }
+                            Box(Modifier.padding(top = 16.dp)) { ConnectionPill(connection, onConnect = onConnect, onSimulate = onSimulate) }
                         }
                     }
                     LivePhase.COUNTDOWN -> BigNumber(live.countdown.toString(), "Get set")
@@ -445,7 +448,7 @@ private fun BigNumber(value: String, caption: String, color: Color = CleanColors
             },
             label = "number"
         ) { v ->
-            Text(v, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = color, lineHeight = 128.sp)
+            Text(v, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = color, lineHeight = 128.sp, style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = TABULAR))
         }
         Text(caption, style = MaterialTheme.typography.titleMedium, color = CleanColors.Muted)
     }
@@ -459,13 +462,19 @@ private fun Lifting(live: LiveWorkout, fmt: (Float) -> String, history: List<His
                 if (live.warmupDone) {
                     // The rep being lifted now, not the reps already done.
                     val current = live.targetReps?.let { (live.reps + 1).coerceAtMost(it) } ?: (live.reps + 1)
-                    BigNumber(current.toString(), live.targetReps?.let { "rep of $it" } ?: "rep")
-                    live.autoStopSeconds?.let {
+                    // The countdown sits on its own line below the number, never on top of it. Its
+                    // space is always kept, so the number doesn't move when the countdown starts.
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        BigNumber(current.toString(), live.targetReps?.let { "rep of $it" } ?: "rep")
+                        val stopIn = live.autoStopSeconds
                         Text(
-                            "Stopping in ${it}s, the load lets go",
-                            Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = CleanColors.Muted
+                            "Stopping in ${stopIn ?: 5}s, the load lets go",
+                            Modifier.padding(top = 8.dp, start = 8.dp, end = 8.dp).alpha(if (stopIn != null) 1f else 0f),
+                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = TABULAR),
+                            color = CleanColors.Muted,
+                            textAlign = TextAlign.Center,
+                            minLines = 2,
+                            maxLines = 2
                         )
                     }
                 } else {
@@ -474,8 +483,15 @@ private fun Lifting(live: LiveWorkout, fmt: (Float) -> String, history: List<His
                 }
             }
             // What the cables pull right now, big enough to read from the handles.
+            // Its width is fixed to the widest load ("888.8 kg"), so a load that changes between
+            // "46 kg" and "46.5 kg" (Echo) doesn't resize the rep box and make the rep number jump.
             Column(Modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                LoadText(fmt(live.liveLoadKg), cables, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold))
+                val loadStyle = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = TABULAR)
+                val liveLoad = fmt(live.liveLoadKg)
+                Box(contentAlignment = Alignment.Center) {
+                    LoadText("888.8" + liveLoad.dropWhile { it != ' ' }, cables, style = loadStyle, modifier = Modifier.alpha(0f))
+                    LoadText(liveLoad, cables, style = loadStyle)
+                }
                 Text("pulling now", style = MaterialTheme.typography.labelMedium, color = CleanColors.Muted)
             }
             PositionBar(live.position)
@@ -670,3 +686,6 @@ private fun Finished(
         Averages(live, fmt, history, cables)
     }
 }
+
+/** Same-width digits, so numbers that change don't shift the text around them. */
+private const val TABULAR = "tnum"
