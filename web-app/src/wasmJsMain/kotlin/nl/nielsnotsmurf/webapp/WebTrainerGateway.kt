@@ -95,7 +95,7 @@ class WebTrainerGateway(private val library: ExerciseLibrary) : TrainerGateway {
 
     /** Connects on the first start, like the app does; a cancelled picker means simulated. */
     private suspend fun ensureTrainer(): Boolean {
-        if (!bluetooth || trainer != null) return true
+        if (!bluetooth || trainer != null || simulating) return true
         connectionState.value = TrainerConnection.Connecting
         leaving = false
         return try {
@@ -120,6 +120,8 @@ class WebTrainerGateway(private val library: ExerciseLibrary) : TrainerGateway {
 
     private fun trainerGone() {
         trainer = null
+        // Switched to the simulated trainer: the dropped link isn't an error.
+        if (simulating) { leaving = false; return }
         connectionState.value = if (leaving) TrainerConnection.Disconnected else TrainerConnection.Failed("Trainer disconnected")
         leaving = false
         endSet?.complete(Unit)
@@ -127,6 +129,7 @@ class WebTrainerGateway(private val library: ExerciseLibrary) : TrainerGateway {
 
     /** "Not connected" tapped: connects again, also in the middle of a workout (the next set waits for it). */
     override fun connectTrainer() {
+        simulating = false
         if (!bluetooth || trainer != null || connectionState.value == TrainerConnection.Connecting) return
         scope.launch { ensureTrainer() }
     }
@@ -136,20 +139,37 @@ class WebTrainerGateway(private val library: ExerciseLibrary) : TrainerGateway {
      * still knows it) and wait for it, instead of simulating the rest of the workout.
      */
     private suspend fun awaitTrainer(waiting: LiveWorkout) {
-        if (!bluetooth || trainer != null || connectionState.value is TrainerConnection.Connected) return
+        if (!bluetooth || trainer != null || simulating || connectionState.value is TrainerConnection.Connected) return
         live.value = waiting.copy(phase = LivePhase.STARTING)
         TrainerLink.reconnect(onReps = { repCounters.value = it }, onGone = ::trainerGone)?.let { link ->
             trainer = link
             connectionState.value = TrainerConnection.Connected(link.name)
         }
         if (trainer == null) connectionState.value = TrainerConnection.Failed("Trainer disconnected. Switch it on and tap Connect.")
-        while (trainer == null && connectionState.value !is TrainerConnection.Connected) delay(300)
+        while (trainer == null && !simulating && connectionState.value !is TrainerConnection.Connected) delay(300)
     }
 
     /** Set while the user disconnects on purpose, so it isn't shown as an error. */
     private var leaving = false
 
+    /**
+     * Set by "Simulate": sets run on the simulated trainer even with Bluetooth on. Before this, the
+     * only way in was cancelling the device picker, which a phone that already knows a trainer
+     * (quiet reconnect, then a picker without a tap that the browser refuses) never reached.
+     */
+    private var simulating = false
+
+    override val canSimulate: Boolean get() = bluetooth
+
+    override fun useSimulatedTrainer() {
+        trainer?.let { link -> leaving = true; trainer = null; endSet?.complete(Unit); link.disconnect() }
+        simulating = true
+        connectionState.value = TrainerConnection.Connected(SIMULATED)
+        WebStats.event("trainer/simulated")
+    }
+
     override fun disconnectTrainer() {
+        simulating = false
         val link = trainer ?: run {
             // Simulated: back to "not connected", the next start opens the picker again.
             if (bluetooth) connectionState.value = TrainerConnection.Disconnected

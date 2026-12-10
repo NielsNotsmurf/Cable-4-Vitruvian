@@ -379,7 +379,8 @@ private fun SignedInApp(
                             },
                             onRowShown = vm::requestEstimates,
                             onDisconnect = vm::disconnectTrainer,
-                            onConnect = vm::connectTrainer
+                            onConnect = vm::connectTrainer,
+                            onSimulate = vm::useSimulatedTrainer.takeIf { vm.canSimulate }
                         )
                     }
                     composable(
@@ -431,7 +432,8 @@ private fun SignedInApp(
                             onProtocolTester = { nav.navigate(ClassicScreen.PROTOCOL_TESTER.route) },
                             onSwitchToClassic = vm::switchToClassic,
                             onDisconnect = vm::disconnectTrainer,
-                            onConnect = vm::connectTrainer
+                            onConnect = vm::connectTrainer,
+                            onSimulate = vm::useSimulatedTrainer.takeIf { vm.canSimulate }
                         )
                     }
                     composable(CleanRoutes.DATA) {
@@ -612,6 +614,7 @@ private fun SignedInApp(
                                 routineNudge = liveRoutineNudge,
                                 onUpdateRoutine = vm::saveLiveEditToRoutine,
                                 onConnect = vm::connectTrainer,
+                                onSimulate = vm::useSimulatedTrainer.takeIf { vm.canSimulate },
                                 onFinishSet = gateway::finishSetEarly,
                                 onRestartSet = gateway::restartSet,
                                 onMoveSet = gateway::moveSet,

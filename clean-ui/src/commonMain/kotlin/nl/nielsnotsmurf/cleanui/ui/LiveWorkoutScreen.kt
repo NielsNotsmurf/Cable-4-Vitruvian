@@ -139,6 +139,8 @@ fun LiveWorkoutScreen(
     onUpdateRoutine: () -> Unit = {},
     /** Connects to the trainer again when the link dropped during the workout. */
     onConnect: () -> Unit = {},
+    /** Runs the sets on a simulated trainer; null where that isn't offered. */
+    onSimulate: (() -> Unit)? = null,
     onFinishSet: () -> Unit = {},
     onRestartSet: () -> Unit = {},
     onMoveSet: (Int) -> Unit = {},
@@ -223,7 +225,7 @@ fun LiveWorkoutScreen(
                         Waiting("Getting the trainer ready")
                         TrainerSearchHint(connection, waiting = true, modifier = Modifier.padding(top = 16.dp))
                         if (connection !is TrainerConnection.Connected) {
-                            Box(Modifier.padding(top = 16.dp)) { ConnectionPill(connection, onConnect = onConnect) }
+                            Box(Modifier.padding(top = 16.dp)) { ConnectionPill(connection, onConnect = onConnect, onSimulate = onSimulate) }
                         }
                     }
                     LivePhase.COUNTDOWN -> BigNumber(live.countdown.toString(), "Get set")

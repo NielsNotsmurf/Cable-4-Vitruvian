@@ -85,7 +85,8 @@ fun TodayScreen(
     onRetest: (lifterId: String, exerciseId: String) -> Unit,
     onRowShown: (ExerciseCard) -> Unit,
     onDisconnect: () -> Unit = {},
-    onConnect: () -> Unit = {}
+    onConnect: () -> Unit = {},
+    onSimulate: (() -> Unit)? = null
 ) {
     val active = state.activeLifters.map { it.id }.toSet()
     // Ticks so the session ends on its own five hours after the last set.
@@ -125,7 +126,7 @@ fun TodayScreen(
                         style = MaterialTheme.typography.headlineLarge,
                         modifier = Modifier.weight(1f)
                     )
-                    Box(Modifier.tourTarget(TourTargets.CONNECTION)) { ConnectionPill(state.connection, onDisconnect, onConnect) }
+                    Box(Modifier.tourTarget(TourTargets.CONNECTION)) { ConnectionPill(state.connection, onDisconnect, onConnect, onSimulate) }
                 }
             }
         }
