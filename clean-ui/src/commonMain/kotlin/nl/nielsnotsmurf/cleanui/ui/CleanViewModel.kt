@@ -826,6 +826,7 @@ class CleanViewModel(
         viewModelScope.launch {
             var endsAt = 0L
             var lastLeft = 0
+            var lastCue = -1
             gateway.liveWorkout.collect { live ->
                 val left = if (live?.phase == LivePhase.RESTING) live.restSeconds else 0
                 val now = nowMillis()
@@ -840,6 +841,9 @@ class CleanViewModel(
                     if (now < endsAt - 1_500L) CleanSounds.cancelRestOver()
                     endsAt = 0L
                 }
+                // Phoenix-style cues from the rest tick (ticks 10..5 s, rest-ending cue at 4 s).
+                if ((left in 5..10 || left == 4) && left != lastCue) { lastCue = left; CleanSounds.phoenixRestCue(left) }
+                if (left > 10 || left == 0) lastCue = -1
                 lastLeft = left
             }
         }
