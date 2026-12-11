@@ -49,6 +49,7 @@ private class DataStoreKeyValueStore(private val store: DataStore<Preferences>) 
 fun CleanUiStore.Companion.get(context: Context): CleanUiStore =
     instance ?: synchronized(CleanUiStore) {
         instance ?: context.applicationContext.let { app ->
+            nl.nielsnotsmurf.cleanui.sound.soundContext = app
             CleanUiStore(DataStoreKeyValueStore(app.cleanUiDataStore)) {
                 runCatching { app.assets.open(OneRepMaxMap.ASSET).bufferedReader().use { it.readText() } }.getOrNull()
             }

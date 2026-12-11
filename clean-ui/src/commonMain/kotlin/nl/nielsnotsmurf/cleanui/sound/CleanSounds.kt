@@ -53,12 +53,15 @@ object CleanSounds {
      */
     fun scheduleRestOver(delayMs: Long) {
         if (!workoutEnabled) return
-        val sfx = if (delayMs >= REST_TICKS * 1000L) Sfx.REST_END else Sfx.REST_OVER
-        val lead = if (sfx == Sfx.REST_END) REST_TICKS * 1000L else 0L
-        schedulePcm(sfx, delayMs - lead) { val (seq, volume) = notes(sfx); render(seq, volume) }
+        val (sfx, startIn) = restBeepPlan(delayMs)
+        schedulePcm(sfx, startIn) { val (seq, volume) = notes(sfx); render(seq, volume) }
     }
 
     private const val REST_TICKS = 3
+
+    /** Which sound to queue and when it must start so its last beep lands exactly at the end of the rest. */
+    internal fun restBeepPlan(delayMs: Long): Pair<Sfx, Long> =
+        if (delayMs >= REST_TICKS * 1000L) Sfx.REST_END to delayMs - REST_TICKS * 1000L else Sfx.REST_OVER to delayMs
 
     /** Drops a queued rest-over beep (rest skipped or workout stopped). */
     fun cancelRestOver() = cancelScheduledPcm()
