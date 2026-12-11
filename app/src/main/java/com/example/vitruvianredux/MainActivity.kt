@@ -1,5 +1,6 @@
 package com.example.vitruvianredux
 
+import android.media.AudioManager
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -38,6 +39,9 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
 
         super.onCreate(savedInstanceState)
+
+        // Volume buttons control the media stream, where the workout beeps play (also when nothing plays).
+        volumeControlStream = AudioManager.STREAM_MUSIC
 
         // Enable edge-to-edge display for proper Material 3 insets handling
         WindowCompat.setDecorFitsSystemWindows(window, false)
