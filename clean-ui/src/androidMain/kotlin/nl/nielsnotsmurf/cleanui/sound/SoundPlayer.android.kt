@@ -70,7 +70,6 @@ internal actual fun schedulePcm(sfx: Sfx, delayMs: Long, render: () -> ShortArra
             restTrack = track
             track.setVolume(1f)
             track.play()
-            handler.post { release() }
         }.isSuccess
         if (!ok) fallback()
     }
