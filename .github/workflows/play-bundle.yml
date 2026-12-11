@@ -50,7 +50,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Build Play bundle
-        run: ./gradlew --no-daemon :app:bundleProductionRelease -Pplay=true
+        run: ./gradlew :app:bundleProductionRelease -Pplay=true
 
       - uses: actions/upload-artifact@v7
         with:
