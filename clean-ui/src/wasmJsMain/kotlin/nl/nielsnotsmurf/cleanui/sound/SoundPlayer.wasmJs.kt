@@ -83,3 +83,5 @@ internal actual fun schedulePcm(sfx: Sfx, delayMs: Long, render: () -> ShortArra
 internal actual fun cancelScheduledPcm() {
     runCatching { jsCancelQueued() }
 }
+
+internal actual fun playPhoenixCue(secondsLeft: Int) {}

@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.SoundPool
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -42,6 +43,7 @@ internal actual fun schedulePcm(sfx: Sfx, delayMs: Long, render: () -> ShortArra
     cancelScheduledPcm()
     val delay = delayMs.coerceAtLeast(0L)
     val queuedAt = SystemClock.elapsedRealtime()
+    executor.execute { runCatching { cuePool() } }
     runCatching {
         val pm = soundContext?.getSystemService(Context.POWER_SERVICE) as? PowerManager
         wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vitruvian:restBeep")?.also {
@@ -126,4 +128,39 @@ private fun build(pcm: ShortArray): AudioTrack {
     val loud = ShortArray(pcm.size) { (pcm[it] * GAIN).toInt().coerceIn(-32768, 32767).toShort() }
     track.write(loud, 0, loud.size)
     return track
+}
+
+// Phoenix-style cues: recorded sounds (the app's beep and restover) in a SoundPool on the media stream,
+// full volume, no audio focus. Loaded ahead (when a rest is queued) so the cue plays at once.
+private var cuePool: SoundPool? = null
+private val cueIds = HashMap<String, Int>() // only touched on [executor]
+
+private fun cuePool(): SoundPool? {
+    cuePool?.let { return it }
+    val ctx = soundContext ?: return null
+    val pool = SoundPool.Builder()
+        .setMaxStreams(3)
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        )
+        .build()
+    for (name in listOf("beep", "restover")) {
+        val res = ctx.resources.getIdentifier(name, "raw", ctx.packageName)
+        if (res != 0) cueIds[name] = pool.load(ctx, res, 1)
+    }
+    cuePool = pool
+    return pool
+}
+
+internal actual fun playPhoenixCue(secondsLeft: Int) {
+    executor.execute {
+        runCatching {
+            val pool = cuePool() ?: return@runCatching
+            val id = cueIds[if (secondsLeft <= 4) "restover" else "beep"] ?: return@runCatching
+            pool.play(id, 1f, 1f, 1, 0, 1f)
+        }
+    }
 }
