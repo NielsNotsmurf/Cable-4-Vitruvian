@@ -6,6 +6,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.PowerManager
 import java.util.concurrent.Executors
 
@@ -24,12 +25,23 @@ private fun releaseWake() {
     wakeLock = null
 }
 
-// A Handler's clock (uptime) stops while the CPU sleeps with the screen off, so on its own the beep
-// only sounded once the phone woke up again. A partial wake lock held until the beep keeps the CPU
-// running, so the beep sounds at the real end of the rest, also over other apps.
+// The rest beep is queued on the audio clock, as the web does: one AudioTrack holds silence for the
+// whole rest followed by the beep, and is started right away. The audio system then plays it at the
+// right moment by itself, also with the screen off or the app in the background, when a Handler timer
+// is frozen (the beep then only sounded after returning to the app). Rests over [MAX_AUDIO_CLOCK_MS]
+// (a lot of memory) and a failed build fall back to a Handler timer; a partial wake lock covers both.
+private const val MAX_AUDIO_CLOCK_MS = 180_000L
+private var restTrack: AudioTrack? = null // only touched on [executor]
+
+private fun stopRestTrack() {
+    restTrack?.let { runCatching { it.stop() }; runCatching { it.release() } }
+    restTrack = null
+}
+
 internal actual fun schedulePcm(sfx: Sfx, delayMs: Long, render: () -> ShortArray) {
     cancelScheduledPcm()
     val delay = delayMs.coerceAtLeast(0L)
+    val queuedAt = SystemClock.elapsedRealtime()
     runCatching {
         val pm = soundContext?.getSystemService(Context.POWER_SERVICE) as? PowerManager
         wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vitruvian:restBeep")?.also {
@@ -37,17 +49,38 @@ internal actual fun schedulePcm(sfx: Sfx, delayMs: Long, render: () -> ShortArra
             it.acquire(delay + 5_000L)
         }
     }
-    // Build the sound ahead of time so the beep itself has no start-up delay.
-    executor.execute { runCatching { tracks.getOrPut(sfx) { build(render()) } } }
-    val r = Runnable { pending = null; playPcm(sfx, render); val held = wakeLock; handler.postDelayed({ if (wakeLock === held) releaseWake() }, 5_000L) }
-    pending = r
-    handler.postDelayed(r, delay)
+    val release = { val held = wakeLock; handler.postDelayed({ if (wakeLock === held) releaseWake() }, 5_000L) }
+    val fallback = {
+        handler.post {
+            val r = Runnable { pending = null; playPcm(sfx, render); release() }
+            pending = r
+            handler.postDelayed(r, (delay - (SystemClock.elapsedRealtime() - queuedAt)).coerceAtLeast(0L))
+        }
+    }
+    if (delay > MAX_AUDIO_CLOCK_MS) { fallback(); return }
+    executor.execute {
+        val ok = runCatching {
+            val beep = render()
+            // Time already spent here and the start-up of the track are taken off the silence.
+            val lead = ((delay - (SystemClock.elapsedRealtime() - queuedAt) - 60L).coerceAtLeast(0L) * CleanSounds.RATE / 1000).toInt()
+            val pcm = ShortArray(lead + beep.size)
+            beep.copyInto(pcm, lead)
+            val track = build(pcm)
+            stopRestTrack()
+            restTrack = track
+            track.setVolume(1f)
+            track.play()
+            handler.post { release() }
+        }.isSuccess
+        if (!ok) fallback()
+    }
 }
 
 internal actual fun cancelScheduledPcm() {
     pending?.let { handler.removeCallbacks(it) }
     pending = null
     releaseWake()
+    executor.execute { stopRestTrack() }
 }
 
 /**
