@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.vitruvianredux.data.local.AppPreferencesBackup
+import com.example.vitruvianredux.data.local.mergeExerciseDefaultMaps
 import com.example.vitruvianredux.data.local.ExerciseDefaultsBackup
 import com.example.vitruvianredux.domain.model.CableConfiguration
 import com.example.vitruvianredux.domain.model.EccentricLoad
@@ -312,18 +313,15 @@ class PreferencesManager @Inject constructor(
         )
     }
 
-    /**
-     * Restore app-level preferences from backup.
-     * Only writes keys that the device has not yet set (skip-if-exists per key).
-     */
+    /** Restore app-level preferences from backup; the file's values replace the ones here. */
     suspend fun restorePreferencesSnapshot(backup: AppPreferencesBackup) {
         context.dataStore.edit { prefs ->
-            if (prefs[WEIGHT_UNIT_KEY] == null) prefs[WEIGHT_UNIT_KEY] = backup.weightUnit
-            if (prefs[AUTOPLAY_ENABLED_KEY] == null) prefs[AUTOPLAY_ENABLED_KEY] = backup.autoplayEnabled
-            if (prefs[STOP_AT_TOP_KEY] == null) prefs[STOP_AT_TOP_KEY] = backup.stopAtTop
-            if (prefs[ENABLE_VIDEO_PLAYBACK_KEY] == null) prefs[ENABLE_VIDEO_PLAYBACK_KEY] = backup.enableVideoPlayback
-            if (prefs[BEEPS_ENABLED_KEY] == null) prefs[BEEPS_ENABLED_KEY] = backup.beepsEnabled
-            if (prefs[DEFAULT_REP_COUNT_KEY] == null) prefs[DEFAULT_REP_COUNT_KEY] = backup.defaultRepCount
+            prefs[WEIGHT_UNIT_KEY] = backup.weightUnit
+            prefs[AUTOPLAY_ENABLED_KEY] = backup.autoplayEnabled
+            prefs[STOP_AT_TOP_KEY] = backup.stopAtTop
+            prefs[ENABLE_VIDEO_PLAYBACK_KEY] = backup.enableVideoPlayback
+            prefs[BEEPS_ENABLED_KEY] = backup.beepsEnabled
+            prefs[DEFAULT_REP_COUNT_KEY] = backup.defaultRepCount
         }
         Timber.d("Preferences snapshot restored")
     }
@@ -345,18 +343,16 @@ class PreferencesManager @Inject constructor(
     }
 
     /**
-     * Restore exercise defaults for a profile from backup.
-     * Only writes if the profile currently has no data for that key (skip-if-exists).
+     * Restore exercise defaults for a profile from backup. The per-exercise loads and settings are merged
+     * (the file's entry wins for the same exercise, others here stay); Just Lift defaults come from the file.
      */
     suspend fun restoreExerciseDefaults(backup: ExerciseDefaultsBackup) {
-        context.dataStore.edit { prefs ->
-            val profileKey = justLiftDefaultsKey(backup.profileId)
-            if (prefs[profileKey] == null && backup.justLiftDefaultsJson != null) {
-                prefs[profileKey] = backup.justLiftDefaultsJson
-            }
-            val mapKey = singleExerciseDefaultsMapKey(backup.profileId)
-            if (prefs[mapKey] == null && backup.singleExerciseDefaultsMapJson != null) {
-                prefs[mapKey] = backup.singleExerciseDefaultsMapJson
+        exerciseDefaultsSaveMutex.withLock {
+            context.dataStore.edit { prefs ->
+                backup.justLiftDefaultsJson?.let { prefs[justLiftDefaultsKey(backup.profileId)] = it }
+                val mapKey = singleExerciseDefaultsMapKey(backup.profileId)
+                val local = prefs[mapKey] ?: if (backup.profileId == "default") prefs[SINGLE_EXERCISE_DEFAULTS_KEY_LEGACY] else null
+                mergeExerciseDefaultMaps(local, backup.singleExerciseDefaultsMapJson)?.let { prefs[mapKey] = it }
             }
         }
         Timber.d("Exercise defaults restored for profile=${backup.profileId}")

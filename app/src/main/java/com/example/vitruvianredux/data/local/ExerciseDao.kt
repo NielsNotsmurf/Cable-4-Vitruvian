@@ -44,6 +44,16 @@ interface ExerciseDao {
     """)
     fun getExercisesByEquipment(equipment: String): Flow<List<ExerciseEntity>>
     
+    @Query("SELECT id FROM exercises WHERE isFavorite = 1")
+    suspend fun getFavoriteIdsSync(): List<String>
+
+    @Query("UPDATE exercises SET isFavorite = 1 WHERE id IN (:ids)")
+    suspend fun markFavorites(ids: List<String>)
+
+    /** Exercises that hold something the person did (favourite, times performed), so a library refresh keeps it. */
+    @Query("SELECT * FROM exercises WHERE isFavorite = 1 OR timesPerformed > 0 OR lastPerformed IS NOT NULL")
+    suspend fun getUserStateSync(): List<ExerciseEntity>
+
     @Query("UPDATE exercises SET isFavorite = :isFavorite WHERE id = :id")
     suspend fun updateFavorite(id: String, isFavorite: Boolean)
     
