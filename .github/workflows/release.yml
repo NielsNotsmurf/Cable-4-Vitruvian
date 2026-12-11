@@ -94,7 +94,7 @@ jobs:
 
       - name: Build release APK
         run: |
-          ./gradlew --no-daemon :app:assembleProductionRelease
+          ./gradlew :app:assembleProductionRelease
           mkdir -p dist
           cp app/build/outputs/apk/production/release/*.apk "dist/vitruvian-${APP_VERSION_NAME}.apk"
           ls -l dist
