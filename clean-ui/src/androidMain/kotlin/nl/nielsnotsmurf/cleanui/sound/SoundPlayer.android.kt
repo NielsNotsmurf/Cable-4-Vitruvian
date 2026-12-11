@@ -1,10 +1,12 @@
 package nl.nielsnotsmurf.cleanui.sound
 
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import java.util.concurrent.Executors
 
 private val executor = Executors.newSingleThreadExecutor()
@@ -12,19 +14,40 @@ private val tracks = HashMap<Sfx, AudioTrack>()
 
 private val handler by lazy { Handler(Looper.getMainLooper()) }
 private var pending: Runnable? = null
+private var wakeLock: PowerManager.WakeLock? = null
 
-// A Handler keeps running while the app is in the background (the trainer connection keeps the
-// process alive during a workout), so the beep sounds over other apps too.
+/** Set when the store is created, so a queued beep can hold the CPU awake. */
+@Volatile internal var soundContext: Context? = null
+
+private fun releaseWake() {
+    wakeLock?.let { if (it.isHeld) runCatching { it.release() } }
+    wakeLock = null
+}
+
+// A Handler's clock (uptime) stops while the CPU sleeps with the screen off, so on its own the beep
+// only sounded once the phone woke up again. A partial wake lock held until the beep keeps the CPU
+// running, so the beep sounds at the real end of the rest, also over other apps.
 internal actual fun schedulePcm(sfx: Sfx, delayMs: Long, render: () -> ShortArray) {
     cancelScheduledPcm()
-    val r = Runnable { pending = null; playPcm(sfx, render) }
+    val delay = delayMs.coerceAtLeast(0L)
+    runCatching {
+        val pm = soundContext?.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vitruvian:restBeep")?.also {
+            it.setReferenceCounted(false)
+            it.acquire(delay + 5_000L)
+        }
+    }
+    // Build the sound ahead of time so the beep itself has no start-up delay.
+    executor.execute { runCatching { tracks.getOrPut(sfx) { build(render()) } } }
+    val r = Runnable { pending = null; playPcm(sfx, render); val held = wakeLock; handler.postDelayed({ if (wakeLock === held) releaseWake() }, 5_000L) }
     pending = r
-    handler.postDelayed(r, delayMs.coerceAtLeast(0L))
+    handler.postDelayed(r, delay)
 }
 
 internal actual fun cancelScheduledPcm() {
     pending?.let { handler.removeCallbacks(it) }
     pending = null
+    releaseWake()
 }
 
 /** Each sound lives in a static [AudioTrack], built on first use. */
