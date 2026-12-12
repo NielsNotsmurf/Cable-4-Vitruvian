@@ -228,8 +228,22 @@ data class BackupContent(
     val adaptiveCorrections: List<AdaptiveCorrectionBackup> = emptyList(),
     val appPreferences: AppPreferencesBackup? = null,
     val exerciseDefaults: List<ExerciseDefaultsBackup> = emptyList(),
-    val heartRateSamples: List<HeartRateSampleBackup> = emptyList()
+    val heartRateSamples: List<HeartRateSampleBackup> = emptyList(),
+    /** Ids of the exercises marked as favourite (added after the first v2 files; older files simply lack it). */
+    val favoriteExerciseIds: List<String> = emptyList()
 )
+
+/**
+ * Merges two "exerciseId_cable" -> defaults JSON maps: everything in [local] stays, entries in [file] win.
+ * Unreadable input is treated as empty.
+ */
+fun mergeExerciseDefaultMaps(local: String?, file: String?): String? {
+    if (file == null) return local
+    fun parse(text: String?) = runCatching {
+        text?.let { kotlinx.serialization.json.Json.parseToJsonElement(it) as? kotlinx.serialization.json.JsonObject }
+    }.getOrNull()?.toMap().orEmpty()
+    return kotlinx.serialization.json.JsonObject(parse(local) + parse(file)).toString()
+}
 
 // ============================================================================
 // Extension functions: Entity → Backup conversion

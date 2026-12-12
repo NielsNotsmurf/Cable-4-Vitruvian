@@ -63,6 +63,11 @@ object CleanSounds {
     internal fun restBeepPlan(delayMs: Long): Pair<Sfx, Long> =
         if (delayMs >= REST_TICKS * 1000L) Sfx.REST_END to delayMs - REST_TICKS * 1000L else Sfx.REST_OVER to delayMs
 
+    /** The Phoenix-style cue for the rest tick: 10..5 s a tick, 4 s the rest-ending cue (Android only). */
+    fun phoenixRestCue(secondsLeft: Int) {
+        if (workoutEnabled) playPhoenixCue(secondsLeft)
+    }
+
     /** Drops a queued rest-over beep (rest skipped or workout stopped). */
     fun cancelRestOver() = cancelScheduledPcm()
 

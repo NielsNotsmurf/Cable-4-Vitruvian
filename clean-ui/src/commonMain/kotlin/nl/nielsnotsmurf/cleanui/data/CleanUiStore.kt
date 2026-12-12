@@ -43,9 +43,23 @@ class CleanUiStore(
     /** Every stored value, for the data export ([PersonalData]). */
     suspend fun snapshot(): Map<String, Any> = kv.data.first()
 
-    /** Puts back values from [snapshot]; values the file doesn't hold stay as they are. */
+    /**
+     * Puts back values from [snapshot]; values the file doesn't hold stay as they are.
+     * Routines are merged by id (the file's version wins) so routines made here since the export aren't lost.
+     */
     suspend fun restore(values: Map<String, Any>) {
-        kv.edit { it.putAll(values) }
+        kv.edit { current ->
+            val merged = mergeRoutines(current[ROUTINES.name] as? String, values[ROUTINES.name] as? String)
+            current.putAll(values)
+            if (merged != null) current[ROUTINES.name] = merged
+        }
+    }
+
+    private fun mergeRoutines(local: String?, file: String?): String? {
+        if (file == null) return null
+        val fromFile = Routines.decode(file)
+        val keep = Routines.decode(local).filter { l -> fromFile.none { it.id == l.id } }
+        return Routines.encode(keep + fromFile)
     }
 
     /** Stored 1RMs as lifterId -> exerciseId -> 1RM. */

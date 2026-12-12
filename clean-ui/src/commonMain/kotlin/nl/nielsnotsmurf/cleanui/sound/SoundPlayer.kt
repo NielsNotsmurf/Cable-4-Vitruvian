@@ -15,3 +15,10 @@ internal expect fun schedulePcm(sfx: Sfx, delayMs: Long, render: () -> ShortArra
 
 /** Drops the sound queued by [schedulePcm], if it hasn't played yet. */
 internal expect fun cancelScheduledPcm()
+
+/**
+ * Phoenix-style rest cue: played from the app's own rest tick, with a recorded sound on the media
+ * stream (SoundPool), not queued ahead. [secondsLeft] 5..10 is a tick, 4 the rest-ending cue.
+ * Android only; runs next to the queued beep on purpose, to compare the two on a device.
+ */
+internal expect fun playPhoenixCue(secondsLeft: Int)

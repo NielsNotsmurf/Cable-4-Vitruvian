@@ -71,6 +71,7 @@ class DataBackupManager @Inject constructor(
     private val workoutDao: WorkoutDao,
     private val personalRecordDao: PersonalRecordDao,
     private val userProfileDao: UserProfileDao,
+    private val exerciseDao: ExerciseDao,
     private val baselineRepository: BaselineRepository,
     private val adaptiveLearningRepository: AdaptiveLearningRepository,
     private val preferencesManager: PreferencesManager
@@ -97,6 +98,7 @@ class DataBackupManager @Inject constructor(
         val programDays = workoutDao.getAllProgramDaysSync()
         val personalRecords = personalRecordDao.getAllPRsSync()
         val profiles = userProfileDao.getAllProfilesSync()
+        val favoriteExerciseIds = exerciseDao.getFavoriteIdsSync()
 
         val profileIds = profiles.map { it.id }.ifEmpty { listOf("default") }
 
@@ -136,7 +138,8 @@ class DataBackupManager @Inject constructor(
                 adaptiveCorrections = adaptiveCorrections,
                 appPreferences = appPreferences,
                 exerciseDefaults = exerciseDefaults,
-                heartRateSamples = heartRateSamples.map { it.toBackup() }
+                heartRateSamples = heartRateSamples.map { it.toBackup() },
+                favoriteExerciseIds = favoriteExerciseIds
             )
         )
     }
@@ -226,7 +229,8 @@ class DataBackupManager @Inject constructor(
     /**
      * Import data from a backup JSON string.
      * Room entities: skip duplicates by ID.
-     * DataStore data: skip-if-exists per profile.
+     * Ids that Room generates (metrics, heart rate samples, PRs) are not reused, so they can't clash with local rows.
+     * Preferences come from the file; per-exercise defaults are merged; baselines and adaptive data skip-if-exists.
      */
     suspend fun importFromJson(jsonString: String): Result<ImportResult> = withContext(Dispatchers.IO) {
         try {
@@ -261,11 +265,13 @@ class DataBackupManager @Inject constructor(
         stream.bufferedReader().use { it.readText() }
     }
 
+    private fun isBetterPR(file: PersonalRecordBackup, local: PersonalRecordEntity): Boolean =
+        if (file.prType == "MAX_VOLUME") file.volume > local.volume else file.weightPerCableKg > local.weightPerCableKg
+
     private suspend fun doImport(backup: BackupData): Result<ImportResult> {
         val existingSessionIds = workoutDao.getAllSessionIds().toSet()
         val existingRoutineIds = workoutDao.getAllRoutineIds().toSet()
         val existingProgramIds = workoutDao.getAllProgramIds().toSet()
-        val existingPRIds = personalRecordDao.getAllPRIds().toSet()
         val existingProfileIds = userProfileDao.getAllProfilesSync().map { it.id }.toSet()
 
         // Sessions
@@ -280,7 +286,7 @@ class DataBackupManager @Inject constructor(
         val importedSessionIds = backup.data.workoutSessions
             .filter { it.id !in existingSessionIds }.map { it.id }.toSet()
         backup.data.workoutMetrics.forEach { m ->
-            if (m.sessionId in importedSessionIds) { workoutDao.insertMetricIgnore(m.toEntity()); metricsImported++ }
+            if (m.sessionId in importedSessionIds) { workoutDao.insertMetricIgnore(m.toEntity().copy(id = 0)); metricsImported++ }
         }
 
         // Heart rate samples — only for imported sessions
@@ -318,11 +324,18 @@ class DataBackupManager @Inject constructor(
             if (d.programId in importedProgramIds) { workoutDao.insertProgramDayIgnore(d.toEntity()); programDaysImported++ }
         }
 
-        // Personal records
+        // Personal records: matched on what they are for (profile, exercise, mode, type), not on the row id,
+        // which differs between devices. A better record in the file replaces the one here.
         var personalRecordsImported = 0; var personalRecordsSkipped = 0
+        val localPRs = personalRecordDao.getAllPRsSync()
+            .associateBy { listOf(it.profileId, it.exerciseId, it.workoutMode, it.prType) }
         backup.data.personalRecords.forEach { pr ->
-            if (pr.id !in existingPRIds) { personalRecordDao.insertPRIgnore(pr.toEntity()); personalRecordsImported++ }
-            else personalRecordsSkipped++
+            val local = localPRs[listOf(pr.profileId, pr.exerciseId, pr.workoutMode, pr.prType)]
+            when {
+                local == null -> { personalRecordDao.insertPRIgnore(pr.toEntity().copy(id = 0)); personalRecordsImported++ }
+                isBetterPR(pr, local) -> { personalRecordDao.upsertPR(pr.toEntity().copy(id = local.id)); personalRecordsImported++ }
+                else -> personalRecordsSkipped++
+            }
         }
 
         // Profiles (skip existing by ID)
@@ -347,11 +360,14 @@ class DataBackupManager @Inject constructor(
             adaptiveLearningRepository.importCorrectionDataIfEmpty(c.profileId, c.correctionsJson)
         }
 
-        // App preferences — skip-if-exists per key
+        // App preferences — from the file
         backup.data.appPreferences?.let { preferencesManager.restorePreferencesSnapshot(it) }
         val preferencesRestored = backup.data.appPreferences != null
 
-        // Exercise defaults — skip-if-exists per profile
+        // Favourite exercises
+        if (backup.data.favoriteExerciseIds.isNotEmpty()) exerciseDao.markFavorites(backup.data.favoriteExerciseIds)
+
+        // Exercise defaults — per-exercise loads and settings merged per profile
         backup.data.exerciseDefaults.forEach { d ->
             preferencesManager.restoreExerciseDefaults(d)
         }
