@@ -72,6 +72,18 @@ class ExerciseImporter @Inject constructor(
                 }
             }
 
+            // A refresh must not wipe what the person did: favourites and how often each exercise was done.
+            val userState = if (clearExisting) exerciseDao.getUserStateSync().associateBy { it.id } else emptyMap()
+            for (i in exercises.indices) {
+                userState[exercises[i].id]?.let { old ->
+                    exercises[i] = exercises[i].copy(
+                        isFavorite = old.isFavorite,
+                        timesPerformed = old.timesPerformed,
+                        lastPerformed = old.lastPerformed
+                    )
+                }
+            }
+
             // Clear existing data if requested (for updates)
             if (clearExisting) {
                 exerciseDao.deleteAllVideos()
