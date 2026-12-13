@@ -45,7 +45,7 @@ val ExerciseGuide.hasDemo: Boolean get() = videoUrl != null || region.isNotEmpty
  * not ours to redistribute (Play policy).
  */
 @Composable
-fun ExerciseDemo(guide: ExerciseGuide, modifier: Modifier = Modifier) {
+fun ExerciseDemo(guide: ExerciseGuide, modifier: Modifier = Modifier, compact: Boolean = false) {
     val clip = guide.videoUrl
     if (clip != null) {
         DemoVideo(clip, modifier, guide.thumbnailUrl)
@@ -58,19 +58,19 @@ fun ExerciseDemo(guide: ExerciseGuide, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(CleanColors.Surface)
-            .padding(12.dp),
+            .padding(if (compact) 6.dp else 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (move != null) {
             Row(
-                Modifier.fillMaxWidth().height(200.dp),
+                Modifier.fillMaxWidth().height(if (compact) 110.dp else 240.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 MoveFigure(move.move, Modifier.weight(1f).fillMaxHeight())
                 val photos = move.photos
-                if (photos.isNotEmpty()) {
+                if (photos.isNotEmpty() && !compact) {
                     // Start and end photo, swapped back and forth like a two-frame gif.
                     val frame by transition.animateFloat(
                         initialValue = 0f,
@@ -100,15 +100,15 @@ fun ExerciseDemo(guide: ExerciseGuide, modifier: Modifier = Modifier) {
                 labels = emptyMap(),
                 selected = null,
                 onRegion = {},
-                modifier = Modifier.heightIn(max = 220.dp),
+                modifier = Modifier.heightIn(max = if (compact) 110.dp else 240.dp),
                 description = "Works the ${guide.region.lowercase()}"
             )
         }
         val muscles = guide.muscles.ifEmpty { listOfNotNull(guide.region.ifEmpty { null }) }
-        if (muscles.isNotEmpty()) {
+        if (muscles.isNotEmpty() && !compact) {
             Text("Works: " + muscles.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = CleanColors.Muted)
         }
-        if (move?.photoId != null) {
+        if (move?.photoId != null && !compact) {
             Text(ExerciseMove.PHOTO_CREDIT, style = MaterialTheme.typography.labelSmall, color = CleanColors.Muted)
         }
     }
