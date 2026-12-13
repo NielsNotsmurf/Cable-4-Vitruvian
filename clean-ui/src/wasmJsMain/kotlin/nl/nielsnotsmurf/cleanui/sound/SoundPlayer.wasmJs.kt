@@ -84,4 +84,3 @@ internal actual fun cancelScheduledPcm() {
     runCatching { jsCancelQueued() }
 }
 
-internal actual fun playPhoenixCue(secondsLeft: Int) {}
