@@ -7,6 +7,7 @@ import kotlin.math.roundToInt
 import nl.nielsnotsmurf.cleanui.ui.components.Stepper
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -200,7 +201,15 @@ fun LiveWorkoutScreen(
         // The exercise demo shows while the trainer gets ready, counts down and during warm-up reps.
         // It stays composed (folded away) the rest of the time, so the clip is already loaded and
         // playing when it's shown instead of starting to buffer when the countdown begins.
-        if (guide != null && guide.hasDemo) {
+        if (guide != null && guide.hasDemo && guide.videoUrl == null) {
+            // Our own animation is featherweight, so it stays in view the whole set: large while the
+            // trainer gets ready, a compact strip while lifting and resting.
+            ExerciseDemo(
+                guide,
+                Modifier.padding(horizontal = 20.dp, vertical = 8.dp).animateContentSize(tween(250)),
+                compact = !live.isGettingReady()
+            )
+        } else if (guide != null && guide.hasDemo) {
             val shown by animateFloatAsState(if (live.isGettingReady()) 1f else 0f, tween(250), label = "video")
             Box(
                 Modifier.fillMaxWidth().clipToBounds().layout { measurable, constraints ->
