@@ -174,8 +174,21 @@ fun SettingsScreen(
             Toggle("AMRAP by default", "New sets go to failure; the set stops when you can't finish a rep", settings.defaultAmrap) { v ->
                 onUpdate { it.copy(defaultAmrap = v) }
             }
-            Toggle("Fast Old School ramp (experimental)", "Old School reaches the target load in the first rep, like TUT. Untested on the trainer", settings.fastOldSchoolRamp) { v ->
-                onUpdate { it.copy(fastOldSchoolRamp = v) }
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Text("Old School ramp (experimental)", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    when (settings.oldSchoolRampVariant) {
+                        1 -> "A: TUT's first profile group, so the load should arrive in the first rep. Untested on the trainer"
+                        2 -> "B: TUT's load profile on the way up, Old School's eccentric kept. Untested on the trainer"
+                        else -> "Off: Old School's normal ramp over several reps"
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Off", "Variant A", "Variant B").forEachIndexed { i, label ->
+                        CleanFilterChip(label, selected = settings.oldSchoolRampVariant == i, onClick = { onUpdate { it.copy(oldSchoolRampVariant = i) } })
+                    }
+                }
             }
             Stepper(
                 "Warm-up reps (set the range of motion)", settings.warmupReps.toString(),
