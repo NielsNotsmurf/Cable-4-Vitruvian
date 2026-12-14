@@ -1,5 +1,6 @@
 package nl.nielsnotsmurf.cleanui.ui
 
+import nl.nielsnotsmurf.cleanui.logic.DropSet
 import nl.nielsnotsmurf.cleanui.platform.formatClock
 
 import androidx.compose.foundation.background
@@ -187,6 +188,30 @@ fun SettingsScreen(
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Off", "Variant A", "Variant B").forEachIndexed { i, label ->
                         CleanFilterChip(label, selected = settings.oldSchoolRampVariant == i, onClick = { onUpdate { it.copy(oldSchoolRampVariant = i) } })
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Text("Old School eccentric load (experimental)", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Load on the way down, like Echo. At 130% a 10 kg lift should pull 13 kg down. Untested on the trainer; 100% changes nothing",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(100, 110, 120, 130, 150).forEach { pct ->
+                        CleanFilterChip("$pct%", selected = settings.oldSchoolEccentricPercent == pct, onClick = { onUpdate { it.copy(oldSchoolEccentricPercent = pct) } })
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Text("Old School drop sets (experimental)", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "When you can't finish a rep and rest at the bottom, the load drops by this amount and the set carries on (up to ${DropSet.MAX_DROPS} drops). The set counts as one set with all reps added up",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DropSet.options(settings.unit).indices.forEach { i ->
+                        CleanFilterChip(DropSet.label(i, settings.unit), selected = settings.dropSetIndex == i, onClick = { onUpdate { it.copy(dropSetIndex = i) } })
                     }
                 }
             }
