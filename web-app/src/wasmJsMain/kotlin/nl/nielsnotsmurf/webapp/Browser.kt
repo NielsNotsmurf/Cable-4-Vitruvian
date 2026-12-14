@@ -57,6 +57,9 @@ private fun jsPlatform(): String = js("""
 /** True when opened from the home screen icon rather than a browser tab. */
 fun isInstalled(): Boolean = js("(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true)")
 
+/** True inside the iOS app (Capacitor wrapper, ios-app/): no intro, no donation links, native Bluetooth shim. */
+fun isNativeApp(): Boolean = js("(!!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()))")
+
 fun isBluefy(): Boolean = js("/Bluefy/i.test(navigator.userAgent)")
 
 /** Android/desktop Chrome and Edge offer their own install prompt; null elsewhere. */
