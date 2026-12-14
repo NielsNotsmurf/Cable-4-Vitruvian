@@ -88,6 +88,7 @@ clickable web version with a simulated trainer and example lifters. Nothing to i
 | --- | --- |
 | History and analytics | Workouts, personal records and volume over time. Opens on a body map coloured by the measure (reps, volume, …) and period (week, year, …) you pick, with each region's heaviest load. Those filters drive the whole screen: trends, headline numbers, insights, balance and exercise cards. |
 | Donation request | Once a month a short card compares the official app (€35 a month) with Cable and asks for a donation. Later asks again in a week; Don't show again leaves only the monthly one. |
+| Fast Old School ramp (experimental) | Settings toggle, off by default. Old School gets TUT's first profile group so the trainer should reach the target load in the first rep. Untested on hardware, so tell us how it feels. |
 | Export and import | Settings → Export and import saves your profiles, workouts, routines, 1RMs and settings to one file you pick, and loads it again, on Android and the web alike. |
 
 **App**
