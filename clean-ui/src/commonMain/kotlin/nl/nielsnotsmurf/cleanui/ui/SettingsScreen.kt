@@ -174,6 +174,9 @@ fun SettingsScreen(
             Toggle("AMRAP by default", "New sets go to failure; the set stops when you can't finish a rep", settings.defaultAmrap) { v ->
                 onUpdate { it.copy(defaultAmrap = v) }
             }
+            Toggle("Fast Old School ramp (experimental)", "Old School reaches the target load in the first rep, like TUT. Untested on the trainer", settings.fastOldSchoolRamp) { v ->
+                onUpdate { it.copy(fastOldSchoolRamp = v) }
+            }
             Stepper(
                 "Warm-up reps (set the range of motion)", settings.warmupReps.toString(),
                 onMinus = { onUpdate { it.copy(warmupReps = (it.warmupReps - 1).coerceAtLeast(1)) } },

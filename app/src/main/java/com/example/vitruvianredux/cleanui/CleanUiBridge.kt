@@ -27,6 +27,7 @@ import com.example.vitruvianredux.presentation.viewmodel.MainViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import nl.nielsnotsmurf.cleanui.trainer.TrainerProtocol
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -495,9 +496,14 @@ class CleanUiBridge(
             p.toCleanSettings().copy(defaultSets = sets, defaultPercent = pct, warmupReps = warmup, defaultAmrap = amrap)
         },
         store.defaultRest
-    ) { s, rest -> currentRest = rest; s.copy(defaultRestSeconds = rest) }
+    ) { s, rest -> currentRest = rest; s.copy(defaultRestSeconds = rest) }.combine(store.fastOldSchoolRamp) { s, fast ->
+        currentFastRamp = fast
+        TrainerProtocol.fastOldSchoolRamp = fast
+        s.copy(fastOldSchoolRamp = fast)
+    }
 
     private var currentRest = 90
+    private var currentFastRamp = false
 
     private var currentSets = 3
     private var currentPercent = 60
@@ -507,7 +513,8 @@ class CleanUiBridge(
     override fun updateSettings(transform: (CleanSettings) -> CleanSettings) {
         val old = vm.userPreferences.value.toCleanSettings().copy(
             defaultSets = currentSets, defaultPercent = currentPercent, warmupReps = currentWarmup,
-            defaultAmrap = currentAmrap, defaultRestSeconds = currentRest
+            defaultAmrap = currentAmrap, defaultRestSeconds = currentRest,
+            fastOldSchoolRamp = currentFastRamp
         )
         val new = transform(old)
         if (new.defaultRestSeconds != old.defaultRestSeconds) {
@@ -526,6 +533,11 @@ class CleanUiBridge(
         if (new.defaultAmrap != old.defaultAmrap) {
             currentAmrap = new.defaultAmrap
             scope.launch { store.setDefaultAmrap(currentAmrap) }
+        }
+        if (new.fastOldSchoolRamp != old.fastOldSchoolRamp) {
+            currentFastRamp = new.fastOldSchoolRamp
+            TrainerProtocol.fastOldSchoolRamp = currentFastRamp
+            scope.launch { store.setFastOldSchoolRamp(currentFastRamp) }
         }
         if (new.defaultSets != old.defaultSets) {
             currentSets = new.defaultSets.coerceIn(1, 10)
