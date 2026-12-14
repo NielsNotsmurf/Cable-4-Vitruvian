@@ -36,6 +36,7 @@ import nl.nielsnotsmurf.cleanui.gateway.TrainerGateway
 import nl.nielsnotsmurf.cleanui.logic.ExerciseSearch
 import nl.nielsnotsmurf.cleanui.logic.LoadCalculator
 import nl.nielsnotsmurf.cleanui.logic.OneRepMaxTest
+import nl.nielsnotsmurf.cleanui.logic.DropSet
 import nl.nielsnotsmurf.cleanui.model.EchoLevelChoice
 import nl.nielsnotsmurf.cleanui.model.ExerciseCard
 import nl.nielsnotsmurf.cleanui.model.LastPlan
@@ -154,7 +155,7 @@ class CleanUiBridge(
             phase = phase,
             exerciseName = exercises.getOrNull(b.index)?.exercise?.name.orEmpty(),
             countdown = (st as? WorkoutState.Countdown)?.secondsRemaining ?: 0,
-            reps = a.reps.workingReps,
+            reps = a.reps.workingReps + vm.dropCarried,
             targetReps = a.params.reps.takeIf { it > 0 && !a.params.isJustLift && !a.params.isAMRAP },
             warmupReps = a.reps.warmupReps,
             warmupTarget = a.params.warmupReps,
@@ -500,10 +501,20 @@ class CleanUiBridge(
         currentRampVariant = v
         TrainerProtocol.oldSchoolRampVariant = v
         s.copy(oldSchoolRampVariant = v)
+    }.combine(store.oldSchoolEccentric) { s, v ->
+        currentEccentric = v
+        TrainerProtocol.oldSchoolEccentricPercent = v
+        s.copy(oldSchoolEccentricPercent = v)
+    }.combine(store.dropSetIndex) { s, v ->
+        currentDropSet = v
+        vm.dropSetKg = DropSet.dropKg(v, s.unit)
+        s.copy(dropSetIndex = v)
     }
 
     private var currentRest = 90
     private var currentRampVariant = 0
+    private var currentEccentric = 100
+    private var currentDropSet = 0
 
     private var currentSets = 3
     private var currentPercent = 60
@@ -514,7 +525,8 @@ class CleanUiBridge(
         val old = vm.userPreferences.value.toCleanSettings().copy(
             defaultSets = currentSets, defaultPercent = currentPercent, warmupReps = currentWarmup,
             defaultAmrap = currentAmrap, defaultRestSeconds = currentRest,
-            oldSchoolRampVariant = currentRampVariant
+            oldSchoolRampVariant = currentRampVariant,
+            oldSchoolEccentricPercent = currentEccentric, dropSetIndex = currentDropSet
         )
         val new = transform(old)
         if (new.defaultRestSeconds != old.defaultRestSeconds) {
@@ -539,10 +551,21 @@ class CleanUiBridge(
             TrainerProtocol.oldSchoolRampVariant = currentRampVariant
             scope.launch { store.setOldSchoolRampVariant(currentRampVariant) }
         }
+        if (new.oldSchoolEccentricPercent != old.oldSchoolEccentricPercent) {
+            currentEccentric = new.oldSchoolEccentricPercent.coerceIn(50, 150)
+            TrainerProtocol.oldSchoolEccentricPercent = currentEccentric
+            scope.launch { store.setOldSchoolEccentric(currentEccentric) }
+        }
+        if (new.dropSetIndex != old.dropSetIndex) {
+            currentDropSet = new.dropSetIndex.coerceIn(0, 4)
+            vm.dropSetKg = DropSet.dropKg(currentDropSet, new.unit)
+            scope.launch { store.setDropSetIndex(currentDropSet) }
+        }
         if (new.defaultSets != old.defaultSets) {
             currentSets = new.defaultSets.coerceIn(1, 10)
             scope.launch { store.setDefaultSets(currentSets) }
         }
+        if (new.unit != old.unit) vm.dropSetKg = DropSet.dropKg(currentDropSet, new.unit)
         if (new.unit != old.unit) vm.setWeightUnit(if (new.unit == WeightUnit.LB) AppWeightUnit.LB else AppWeightUnit.KG)
         if (new.defaultReps != old.defaultReps) vm.setDefaultRepCount(new.defaultReps.coerceIn(1, 50))
         if (new.autoplay != old.autoplay) vm.setAutoplayEnabled(new.autoplay)

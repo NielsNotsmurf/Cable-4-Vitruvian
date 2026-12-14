@@ -45,6 +45,7 @@ import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.math.ceil
+import nl.nielsnotsmurf.cleanui.logic.DropSet
 import nl.nielsnotsmurf.cleanui.logic.FailureDetector
 
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -587,6 +588,42 @@ class MainViewModel @Inject constructor(
     /** Normal rep sets: the shared stand-still safety stop (same rules as the web app). */
     private val stallDetector = FailureDetector(stopAtBottom = false)
 
+    // Experimental Old School drop sets: the set runs like AMRAP; after a failed rep (the AMRAP stop
+    // fires) the load drops by [dropSetKg] and the set carries on, the reps adding up in [dropCarried].
+    /** Drop per cable in kg from Settings; 0 = off. */
+    @Volatile var dropSetKg: Float = 0f
+    private var dropOriginal: WorkoutParameters? = null
+    private var dropsDone = 0
+    /** Reps done at the earlier loads of the running drop set. */
+    @Volatile var dropCarried: Int = 0
+        private set
+
+    /** Called when the set stops by itself: drops the load and carries on, or returns false when the set is over. */
+    private fun tryDrop(): Boolean {
+        val orig = dropOriginal ?: return false
+        val p = _workoutParameters.value
+        val next = DropSet.next(p.weightPerCableKg, dropSetKg, dropsDone) ?: return false
+        dropCarried += _repCount.value.workingReps
+        dropsDone++
+        val np = p.copy(weightPerCableKg = next, warmupReps = 1)
+        _workoutParameters.value = np
+        autoStopStopRequested.set(false)
+        stallDetector.reset()
+        resetAutoStopTimer()
+        Timber.d("Drop set: ${p.weightPerCableKg} -> $next kg per cable, drop $dropsDone, carried $dropCarried reps (orig ${orig.weightPerCableKg})")
+        resendSet(np, "dropSet")
+        return true
+    }
+
+    /** Ends a drop set's bookkeeping: the planned load, warm-up and AMRAP flag come back. */
+    private fun finishDropSet() {
+        val orig = dropOriginal ?: return
+        dropOriginal = null; dropsDone = 0; dropCarried = 0
+        _workoutParameters.value = _workoutParameters.value.copy(
+            weightPerCableKg = orig.weightPerCableKg, warmupReps = orig.warmupReps, isAMRAP = orig.isAMRAP
+        )
+    }
+
     private var autoStartJob: Job? = null
     private var restTimerJob: Job? = null
     private var connectionJob: Job? = null  // Track connection attempt for cancellation
@@ -961,6 +998,7 @@ class MainViewModel @Inject constructor(
     }
 
     private fun triggerAutoStop() {
+        if (tryDrop()) return
         Timber.w("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
         Timber.w("AUTOSTOP_TRACE: triggerAutoStop() ENTERED")
         Timber.w("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
@@ -1523,6 +1561,14 @@ class MainViewModel @Inject constructor(
             Timber.d("⚖️ startWorkout: AFTER copy - weight=${params.weightPerCableKg} kg (${params.weightPerCableKg * 2.20462f} lbs)")
             Timber.d("⚖️ startWorkout: isBodyweight=$isBodyweight, warmupReps=${params.warmupReps}")
 
+            // Experimental drop set (Old School, rep sets only): runs like AMRAP until the drops are used up.
+            dropOriginal = null; dropsDone = 0; dropCarried = 0
+            val oldSchoolSet = (params.workoutType as? WorkoutType.Program)?.mode is ProgramMode.OldSchool
+            if (dropSetKg > 0f && oldSchoolSet && !params.isJustLift && !params.isAMRAP && !isBodyweight) {
+                dropOriginal = params
+                params = params.copy(isAMRAP = true)
+            }
+
             // Update the state flow so the rest of the app is consistent
             _workoutParameters.value = params
 
@@ -1723,7 +1769,8 @@ class MainViewModel @Inject constructor(
                 } else {
                     params.weightPerCableKg
                 }
-                val completedReps = _repCount.value.workingReps
+                val completedReps = _repCount.value.workingReps + dropCarried
+                finishDropSet()
 
                 // Reset state after capturing metrics
                 repCounter.reset()
@@ -1816,7 +1863,8 @@ class MainViewModel @Inject constructor(
                 params.weightPerCableKg
             }
 
-            val completedReps = _repCount.value.workingReps
+            val completedReps = _repCount.value.workingReps + dropCarried
+                finishDropSet()
 
             // Show set summary for all modes
             _workoutState.value = WorkoutState.SetSummary(
