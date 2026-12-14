@@ -206,7 +206,9 @@ data class CleanSettings(
     /** New sets start as AMRAP (to failure) instead of [defaultReps]. */
     val defaultAmrap: Boolean = false,
     /** Rest after every set of a new exercise or workout, in seconds. */
-    val defaultRestSeconds: Int = 90
+    val defaultRestSeconds: Int = 90,
+    /** Experimental Old School ramp test: 0 = off, 1 = variant A, 2 = variant B. */
+    val oldSchoolRampVariant: Int = 0
 )
 
 /** A trainer LED colour scheme: its name and the colours it cycles through. */

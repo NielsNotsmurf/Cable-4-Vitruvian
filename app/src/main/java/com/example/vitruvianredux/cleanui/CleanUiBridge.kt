@@ -27,6 +27,7 @@ import com.example.vitruvianredux.presentation.viewmodel.MainViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import nl.nielsnotsmurf.cleanui.trainer.TrainerProtocol
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -495,9 +496,14 @@ class CleanUiBridge(
             p.toCleanSettings().copy(defaultSets = sets, defaultPercent = pct, warmupReps = warmup, defaultAmrap = amrap)
         },
         store.defaultRest
-    ) { s, rest -> currentRest = rest; s.copy(defaultRestSeconds = rest) }
+    ) { s, rest -> currentRest = rest; s.copy(defaultRestSeconds = rest) }.combine(store.oldSchoolRampVariant) { s, v ->
+        currentRampVariant = v
+        TrainerProtocol.oldSchoolRampVariant = v
+        s.copy(oldSchoolRampVariant = v)
+    }
 
     private var currentRest = 90
+    private var currentRampVariant = 0
 
     private var currentSets = 3
     private var currentPercent = 60
@@ -507,7 +513,8 @@ class CleanUiBridge(
     override fun updateSettings(transform: (CleanSettings) -> CleanSettings) {
         val old = vm.userPreferences.value.toCleanSettings().copy(
             defaultSets = currentSets, defaultPercent = currentPercent, warmupReps = currentWarmup,
-            defaultAmrap = currentAmrap, defaultRestSeconds = currentRest
+            defaultAmrap = currentAmrap, defaultRestSeconds = currentRest,
+            oldSchoolRampVariant = currentRampVariant
         )
         val new = transform(old)
         if (new.defaultRestSeconds != old.defaultRestSeconds) {
@@ -526,6 +533,11 @@ class CleanUiBridge(
         if (new.defaultAmrap != old.defaultAmrap) {
             currentAmrap = new.defaultAmrap
             scope.launch { store.setDefaultAmrap(currentAmrap) }
+        }
+        if (new.oldSchoolRampVariant != old.oldSchoolRampVariant) {
+            currentRampVariant = new.oldSchoolRampVariant.coerceIn(0, 2)
+            TrainerProtocol.oldSchoolRampVariant = currentRampVariant
+            scope.launch { store.setOldSchoolRampVariant(currentRampVariant) }
         }
         if (new.defaultSets != old.defaultSets) {
             currentSets = new.defaultSets.coerceIn(1, 10)

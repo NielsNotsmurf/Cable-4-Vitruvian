@@ -3,7 +3,7 @@
 // online, with the cached copy when offline. Content-hashed files (.wasm) never change, so
 // they come from the cache first. Only this app's own origin is cached.
 const CACHE = 'cable-web-v1';
-const SHELL = ['./', 'index.html', 'pwa.js', 'vitruvian.js', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'pwa.js', 'native-ble.js', 'vitruvian.js', 'manifest.webmanifest',
   'exercise_dump.json', 'one_rep_max_map.json', 'fonts/symbols.ttf', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {

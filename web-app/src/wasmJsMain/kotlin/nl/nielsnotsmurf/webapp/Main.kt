@@ -37,6 +37,8 @@ fun main() {
         val library = ExerciseLibrary.parse(fetchText("exercise_dump.json") ?: "[]")
         val gateway = WebTrainerGateway(library)
         val symbols = fetchBytes("fonts/symbols.ttf")
+        // The iOS app follows the store rules: no external payment or donation links.
+        if (isNativeApp()) nl.nielsnotsmurf.cleanui.ui.Distribution.playStore = true
         WebStats.opened()
         ComposeViewport {
             // Symbols the default web font lacks (→ ✓ ‹ ›) come from a small fallback font.
@@ -48,7 +50,7 @@ fun main() {
                 hideLoadingText()
             }
             if (!ready) return@ComposeViewport
-            var intro by remember { mutableStateOf(!introSeen()) }
+            var intro by remember { mutableStateOf(!introSeen() && !isNativeApp()) }
             CleanTheme {
                 if (intro) return@CleanTheme WebIntro { intro = false }
                 CleanApp(
