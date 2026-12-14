@@ -115,15 +115,21 @@ object TrainerProtocol {
     }
 
     /**
-     * Experimental: Old School gets TUT's first profile group, to reach the target load in the
-     * first rep instead of ramping over several. Set from Settings; off by default.
+     * Experimental Old School ramp test, set from Settings (0 = off, the default).
+     * 1 = variant A: TUT's first profile group (250/350/7.0) instead of 0/20/3.0.
+     * 2 = variant B: TUT's first two groups (250/350/7.0 and 450/600/50.0), Old School's
+     *     eccentric groups (-1300/-1200/100.0 and -260/-110/0.0) kept for the constant-resistance feel.
      */
-    var fastOldSchoolRamp: Boolean = false
+    var oldSchoolRampVariant: Int = 0
 
     private fun modeProfile(profile: Profile): ByteArray {
         val p = ByteArray(32)
         val v: List<Number> = when (profile) {
-            Profile.OLD_SCHOOL -> listOf(if (fastOldSchoolRamp) 250 else 0, if (fastOldSchoolRamp) 350 else 20, if (fastOldSchoolRamp) 7.0f else 3.0f, 75, 600, 50.0f, -1300, -1200, 100.0f, -260, -110, 0.0f)
+            Profile.OLD_SCHOOL -> when (oldSchoolRampVariant) {
+                1 -> listOf(250, 350, 7.0f, 75, 600, 50.0f, -1300, -1200, 100.0f, -260, -110, 0.0f)
+                2 -> listOf(250, 350, 7.0f, 450, 600, 50.0f, -1300, -1200, 100.0f, -260, -110, 0.0f)
+                else -> listOf(0, 20, 3.0f, 75, 600, 50.0f, -1300, -1200, 100.0f, -260, -110, 0.0f)
+            }
             Profile.PUMP -> listOf(50, 450, 10.0f, 500, 600, 50.0f, -700, -550, 1.0f, -100, -50, 1.0f)
             Profile.TUT -> listOf(250, 350, 7.0f, 450, 600, 50.0f, -900, -700, 70.0f, -100, -50, 14.0f)
             Profile.TUT_BEAST -> listOf(150, 250, 7.0f, 350, 450, 50.0f, -900, -700, 70.0f, -100, -50, 28.0f)

@@ -138,10 +138,10 @@ class CleanUiStore(
         kv.edit { it[DEFAULT_AMRAP] = on }
     }
 
-    val fastOldSchoolRamp: Flow<Boolean> = kv.data.map { it[FAST_OLD_SCHOOL_RAMP] ?: false }
+    val oldSchoolRampVariant: Flow<Int> = kv.data.map { (it[OLD_SCHOOL_RAMP_VARIANT] ?: if (it[FAST_OLD_SCHOOL_RAMP] == true) 1 else 0).coerceIn(0, 2) }
 
-    suspend fun setFastOldSchoolRamp(on: Boolean) {
-        kv.edit { it[FAST_OLD_SCHOOL_RAMP] = on }
+    suspend fun setOldSchoolRampVariant(v: Int) {
+        kv.edit { it[OLD_SCHOOL_RAMP_VARIANT] = v.coerceIn(0, 2) }
     }
 
     suspend fun setWarmupReps(reps: Int) {
@@ -255,6 +255,7 @@ class CleanUiStore(
         private val WARMUP_REPS = Key<Int>("warmup_reps")
         private val DEFAULT_AMRAP = Key<Boolean>("default_amrap")
         private val FAST_OLD_SCHOOL_RAMP = Key<Boolean>("fast_old_school_ramp")
+        private val OLD_SCHOOL_RAMP_VARIANT = Key<Int>("old_school_ramp_variant")
         private val DEFAULT_PERCENT = Key<Int>("default_percent")
         private val DEFAULT_REST = Key<Int>("default_rest")
         private val ONBOARDED = Key<Boolean>("onboarded")
