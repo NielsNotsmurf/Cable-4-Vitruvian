@@ -35,7 +35,6 @@ import kotlinx.coroutines.launch
 import com.example.vitruvianredux.presentation.components.EmptyState
 import com.example.vitruvianredux.presentation.components.LedColorSchemeCard
 import com.example.vitruvianredux.ui.theme.*
-import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import java.text.SimpleDateFormat
@@ -943,20 +942,9 @@ fun SettingsTab(
             }
             Spacer(modifier = Modifier.height(Spacing.small))
             Text(
-                "Cable is an unofficial app, not affiliated with Vitruvian. It is based on the open-source, MIT-licensed Vitruvian Project Phoenix Android app.",
+                "Cable is an unofficial app, not affiliated with Vitruvian. It is based on open-source, MIT-licensed code.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(Spacing.small))
-            Text(
-                "Original project on GitHub",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/9thLevelSoftware/VitruvianProjectPhoenix"))
-                    context.startActivity(intent)
-                }
             )
         }
     }
