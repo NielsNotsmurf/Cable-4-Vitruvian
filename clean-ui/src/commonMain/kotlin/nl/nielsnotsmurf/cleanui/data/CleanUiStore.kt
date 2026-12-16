@@ -144,6 +144,18 @@ class CleanUiStore(
         kv.edit { it[OLD_SCHOOL_RAMP_VARIANT] = v.coerceIn(0, 2) }
     }
 
+    val oldSchoolEccentric: Flow<Int> = kv.data.map { (it[OLD_SCHOOL_ECCENTRIC] ?: 100).coerceIn(50, 150) }
+
+    suspend fun setOldSchoolEccentric(v: Int) {
+        kv.edit { it[OLD_SCHOOL_ECCENTRIC] = v.coerceIn(50, 150) }
+    }
+
+    val dropSetIndex: Flow<Int> = kv.data.map { (it[DROP_SET_INDEX] ?: 0).coerceIn(0, 4) }
+
+    suspend fun setDropSetIndex(v: Int) {
+        kv.edit { it[DROP_SET_INDEX] = v.coerceIn(0, 4) }
+    }
+
     suspend fun setWarmupReps(reps: Int) {
         kv.edit { it[WARMUP_REPS] = reps.coerceIn(1, 3) }
     }
@@ -256,6 +268,8 @@ class CleanUiStore(
         private val DEFAULT_AMRAP = Key<Boolean>("default_amrap")
         private val FAST_OLD_SCHOOL_RAMP = Key<Boolean>("fast_old_school_ramp")
         private val OLD_SCHOOL_RAMP_VARIANT = Key<Int>("old_school_ramp_variant")
+        private val OLD_SCHOOL_ECCENTRIC = Key<Int>("old_school_eccentric")
+        private val DROP_SET_INDEX = Key<Int>("drop_set_index")
         private val DEFAULT_PERCENT = Key<Int>("default_percent")
         private val DEFAULT_REST = Key<Int>("default_rest")
         private val ONBOARDED = Key<Boolean>("onboarded")

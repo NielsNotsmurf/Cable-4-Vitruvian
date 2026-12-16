@@ -122,13 +122,23 @@ object TrainerProtocol {
      */
     var oldSchoolRampVariant: Int = 0
 
+    /**
+     * Experimental Old School eccentric load in % (100 = the normal profile, bytes unchanged). It scales the
+     * float of the eccentric profile group (-1300/-1200/100.0), a guess that this float is the lowering force
+     * in %, as it is 100 for Old School and 70 for TUT. Untested on the trainer.
+     */
+    var oldSchoolEccentricPercent: Int = 100
+
     private fun modeProfile(profile: Profile): ByteArray {
         val p = ByteArray(32)
         val v: List<Number> = when (profile) {
-            Profile.OLD_SCHOOL -> when (oldSchoolRampVariant) {
-                1 -> listOf(250, 350, 7.0f, 75, 600, 50.0f, -1300, -1200, 100.0f, -260, -110, 0.0f)
-                2 -> listOf(250, 350, 7.0f, 450, 600, 50.0f, -1300, -1200, 100.0f, -260, -110, 0.0f)
-                else -> listOf(0, 20, 3.0f, 75, 600, 50.0f, -1300, -1200, 100.0f, -260, -110, 0.0f)
+            Profile.OLD_SCHOOL -> {
+                val ecc = oldSchoolEccentricPercent.coerceIn(50, 150).toFloat()
+                when (oldSchoolRampVariant) {
+                    1 -> listOf(250, 350, 7.0f, 75, 600, 50.0f, -1300, -1200, ecc, -260, -110, 0.0f)
+                    2 -> listOf(250, 350, 7.0f, 450, 600, 50.0f, -1300, -1200, ecc, -260, -110, 0.0f)
+                    else -> listOf(0, 20, 3.0f, 75, 600, 50.0f, -1300, -1200, ecc, -260, -110, 0.0f)
+                }
             }
             Profile.PUMP -> listOf(50, 450, 10.0f, 500, 600, 50.0f, -700, -550, 1.0f, -100, -50, 1.0f)
             Profile.TUT -> listOf(250, 350, 7.0f, 450, 600, 50.0f, -900, -700, 70.0f, -100, -50, 14.0f)
