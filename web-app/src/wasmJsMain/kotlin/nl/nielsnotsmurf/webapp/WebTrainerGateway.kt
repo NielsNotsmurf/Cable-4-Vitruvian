@@ -503,7 +503,7 @@ class WebTrainerGateway(private val library: ExerciseLibrary) : TrainerGateway {
     private suspend fun lift(t: TrainerLink, base: LiveWorkout, spec: SetSpec, plan: SetPlan): Int {
         val amrap = spec.kind == SetKind.AMRAP
         var warmupTarget = data.value.settings.warmupReps.coerceIn(1, 3)
-        TrainerProtocol.oldSchoolRampVariant = data.value.settings.oldSchoolRampVariant
+        TrainerProtocol.oldSchoolRamp = data.value.settings.oldSchoolRamp
         TrainerProtocol.oldSchoolEccentricPercent = data.value.settings.oldSchoolEccentricPercent
         // Drop set (Old School only): the set runs without a rep target and the load drops after each failure.
         val dropKg = if (plan.mode == TrainingMode.OLD_SCHOOL && !amrap) DropSet.dropKg(data.value.settings.dropSetIndex, data.value.settings.unit()) else 0f
@@ -805,16 +805,16 @@ private data class SavedSettings(
     val lb: Boolean = false, val defaultReps: Int = 10, val defaultSets: Int = 3, val defaultPercent: Int = 60,
     val autoplay: Boolean = false, val stopAtTop: Boolean = false, val beeps: Boolean = true, val videos: Boolean = true,
     val warmupReps: Int = 3, val defaultAmrap: Boolean = false, val defaultRest: Int = 90,
-    val fastOldSchoolRamp: Boolean = false, val oldSchoolRampVariant: Int = if (fastOldSchoolRamp) 1 else 0,
+    val oldSchoolRamp: Boolean = false,
     val oldSchoolEccentricPercent: Int = 100, val dropSetIndex: Int = 0
 ) {
     fun unit() = if (lb) WeightUnit.LB else WeightUnit.KG
-    fun toClean() = CleanSettings(unit(), defaultReps, defaultSets, defaultPercent, autoplay, stopAtTop, warmupReps, beeps, videos, defaultAmrap, defaultRest, oldSchoolRampVariant.coerceIn(0, 2), oldSchoolEccentricPercent.coerceIn(50, 150), dropSetIndex.coerceIn(0, 4))
+    fun toClean() = CleanSettings(unit(), defaultReps, defaultSets, defaultPercent, autoplay, stopAtTop, warmupReps, beeps, videos, defaultAmrap, defaultRest, oldSchoolRamp, oldSchoolEccentricPercent.coerceIn(50, 150), dropSetIndex.coerceIn(0, 4))
 
     companion object {
         fun from(s: CleanSettings) = SavedSettings(
             s.unit == WeightUnit.LB, s.defaultReps, s.defaultSets, s.defaultPercent, s.autoplay, s.stopAtTop, s.beeps, s.videos, s.warmupReps, s.defaultAmrap,
-            s.defaultRestSeconds.coerceIn(15, 600), s.oldSchoolRampVariant > 0, s.oldSchoolRampVariant,
+            s.defaultRestSeconds.coerceIn(15, 600), s.oldSchoolRamp,
             s.oldSchoolEccentricPercent, s.dropSetIndex
         )
     }

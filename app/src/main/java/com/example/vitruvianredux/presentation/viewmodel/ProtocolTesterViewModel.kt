@@ -632,14 +632,14 @@ class ProtocolTesterViewModel @Inject constructor(
                 isJustLift = false,
                 isAMRAP = false
             )
-            val savedRamp = TrainerProtocol.oldSchoolRampVariant
+            val savedRamp = TrainerProtocol.oldSchoolRamp
             val savedEcc = TrainerProtocol.oldSchoolEccentricPercent
             val baseFrame = try {
-                TrainerProtocol.oldSchoolRampVariant = 0
+                TrainerProtocol.oldSchoolRamp = false
                 TrainerProtocol.oldSchoolEccentricPercent = 100
                 ProtocolBuilder.buildProgramParams(testParams)
             } finally {
-                TrainerProtocol.oldSchoolRampVariant = savedRamp
+                TrainerProtocol.oldSchoolRamp = savedRamp
                 TrainerProtocol.oldSchoolEccentricPercent = savedEcc
             }
             val programFrame = Group4Probe.applyGroup4(baseFrame, probe)
