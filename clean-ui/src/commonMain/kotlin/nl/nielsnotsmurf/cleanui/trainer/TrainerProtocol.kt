@@ -115,12 +115,11 @@ object TrainerProtocol {
     }
 
     /**
-     * Experimental Old School ramp test, set from Settings (0 = off, the default).
-     * 1 = variant A: TUT's first profile group (250/350/7.0) instead of 0/20/3.0.
-     * 2 = variant B: TUT's first two groups (250/350/7.0 and 450/600/50.0), Old School's
-     *     eccentric groups (-1300/-1200/100.0 and -260/-110/0.0) kept for the constant-resistance feel.
+     * Experimental Old School resistance ramp, set from Settings (off by default). Only profile group 4
+     * (frame bytes 0x48-0x4F) changes: Old School's -260/-110/0.0 becomes Eccentric Only's -100/-50/20.0.
+     * What that group does is unproven and untested on the trainer.
      */
-    var oldSchoolRampVariant: Int = 0
+    var oldSchoolRamp: Boolean = false
 
     /**
      * Experimental Old School eccentric load in % (100 = the normal profile, bytes unchanged). It scales the
@@ -134,10 +133,10 @@ object TrainerProtocol {
         val v: List<Number> = when (profile) {
             Profile.OLD_SCHOOL -> {
                 val ecc = oldSchoolEccentricPercent.coerceIn(50, 150).toFloat()
-                when (oldSchoolRampVariant) {
-                    1 -> listOf(250, 350, 7.0f, 75, 600, 50.0f, -1300, -1200, ecc, -260, -110, 0.0f)
-                    2 -> listOf(250, 350, 7.0f, 450, 600, 50.0f, -1300, -1200, ecc, -260, -110, 0.0f)
-                    else -> listOf(0, 20, 3.0f, 75, 600, 50.0f, -1300, -1200, ecc, -260, -110, 0.0f)
+                if (oldSchoolRamp) {
+                    listOf(0, 20, 3.0f, 75, 600, 50.0f, -1300, -1200, ecc, -100, -50, 20.0f)
+                } else {
+                    listOf(0, 20, 3.0f, 75, 600, 50.0f, -1300, -1200, ecc, -260, -110, 0.0f)
                 }
             }
             Profile.PUMP -> listOf(50, 450, 10.0f, 500, 600, 50.0f, -700, -550, 1.0f, -100, -50, 1.0f)
@@ -145,7 +144,7 @@ object TrainerProtocol {
             Profile.TUT_BEAST -> listOf(150, 250, 7.0f, 350, 450, 50.0f, -900, -700, 70.0f, -100, -50, 28.0f)
             Profile.ECCENTRIC_ONLY -> listOf(50, 550, 50.0f, 650, 750, 10.0f, -900, -700, 70.0f, -100, -50, 20.0f)
         }
-        // Three groups of (short, short, float) at 0x00, 0x08, 0x10, 0x18.
+        // Four groups of (short, short, float) at 0x00, 0x08, 0x10, 0x18.
         for (g in 0 until 4) {
             p.putShort(g * 8, v[g * 3].toInt())
             p.putShort(g * 8 + 2, v[g * 3 + 1].toInt())

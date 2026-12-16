@@ -175,22 +175,11 @@ fun SettingsScreen(
             Toggle("AMRAP by default", "New sets go to failure; the set stops when you can't finish a rep", settings.defaultAmrap) { v ->
                 onUpdate { it.copy(defaultAmrap = v) }
             }
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Text("Old School ramp (experimental)", style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    when (settings.oldSchoolRampVariant) {
-                        1 -> "A: TUT's first profile group, so the load should arrive in the first rep. Untested on the trainer"
-                        2 -> "B: TUT's load profile on the way up, Old School's eccentric kept. Untested on the trainer"
-                        else -> "Off: Old School's normal ramp over several reps"
-                    },
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Off", "Variant A", "Variant B").forEachIndexed { i, label ->
-                        CleanFilterChip(label, selected = settings.oldSchoolRampVariant == i, onClick = { onUpdate { it.copy(oldSchoolRampVariant = i) } })
-                    }
-                }
-            }
+            Toggle(
+                "Old School resistance ramp (experimental)",
+                "Uses Eccentric Only's slow-drop setting in Old School. Untested on the trainer, so start with a low weight",
+                settings.oldSchoolRamp
+            ) { v -> onUpdate { it.copy(oldSchoolRamp = v) } }
             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Text("Old School eccentric load (experimental)", style = MaterialTheme.typography.bodyLarge)
                 Text(

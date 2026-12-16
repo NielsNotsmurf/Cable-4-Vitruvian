@@ -41,6 +41,22 @@ class TrainerProtocolTest {
     }
 
     @Test
+    fun oldSchoolRampOnlyChangesGroupFour() {
+        val off = TrainerProtocol.programParams(10, 3, false, TrainerProtocol.Profile.OLD_SCHOOL, 20f, 0f)
+        TrainerProtocol.oldSchoolRamp = true
+        try {
+            val on = TrainerProtocol.programParams(10, 3, false, TrainerProtocol.Profile.OLD_SCHOOL, 20f, 0f)
+            val eccentricOnly = TrainerProtocol.programParams(10, 3, false, TrainerProtocol.Profile.ECCENTRIC_ONLY, 20f, 0f)
+            for (i in off.indices) if (i !in 0x48..0x4F) assertEquals(off[i], on[i], "byte $i")
+            assertEquals("9cffceff0000a041", hex(on.copyOfRange(0x48, 0x50)))
+            assertEquals(hex(eccentricOnly.copyOfRange(0x48, 0x50)), hex(on.copyOfRange(0x48, 0x50)))
+        } finally {
+            TrainerProtocol.oldSchoolRamp = false
+        }
+        assertEquals(hex(off), hex(TrainerProtocol.programParams(10, 3, false, TrainerProtocol.Profile.OLD_SCHOOL, 20f, 0f)))
+    }
+
+    @Test
     fun echoFramesMatchTheApp() {
         val cases = listOf(
             Triple(TrainerProtocol.echoControl(TrainerProtocol.EchoLevel.HARD, 3, 10, false || false, 75), "HARD 3/10/75", "4e000000030a00004b003200cdcccc3d0000803f00004842000000000000c8c2"),
