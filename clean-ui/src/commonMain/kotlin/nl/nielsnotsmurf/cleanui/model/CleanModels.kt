@@ -208,7 +208,11 @@ data class CleanSettings(
     /** Rest after every set of a new exercise or workout, in seconds. */
     val defaultRestSeconds: Int = 90,
     /** Experimental Old School ramp test: 0 = off, 1 = variant A, 2 = variant B. */
-    val oldSchoolRampVariant: Int = 0
+    val oldSchoolRampVariant: Int = 0,
+    /** Experimental: Old School eccentric (lowering) load in %, 100 = unchanged. */
+    val oldSchoolEccentricPercent: Int = 100,
+    /** Experimental: Old School drop sets. Index into [nl.nielsnotsmurf.cleanui.logic.DropSet] amounts, 0 = off. */
+    val dropSetIndex: Int = 0
 )
 
 /** A trainer LED colour scheme: its name and the colours it cycles through. */

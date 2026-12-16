@@ -1,5 +1,6 @@
 package nl.nielsnotsmurf.webapp
 
+import nl.nielsnotsmurf.cleanui.logic.DropSet
 import nl.nielsnotsmurf.cleanui.logic.FailureDetector
 import com.example.vitruvianredux.data.baseline.AnchorExerciseConfig
 import com.example.vitruvianredux.util.ColorSchemes
@@ -501,12 +502,18 @@ class WebTrainerGateway(private val library: ExerciseLibrary) : TrainerGateway {
      */
     private suspend fun lift(t: TrainerLink, base: LiveWorkout, spec: SetSpec, plan: SetPlan): Int {
         val amrap = spec.kind == SetKind.AMRAP
-        val warmupTarget = data.value.settings.warmupReps.coerceIn(1, 3)
+        var warmupTarget = data.value.settings.warmupReps.coerceIn(1, 3)
         TrainerProtocol.oldSchoolRampVariant = data.value.settings.oldSchoolRampVariant
+        TrainerProtocol.oldSchoolEccentricPercent = data.value.settings.oldSchoolEccentricPercent
+        // Drop set (Old School only): the set runs without a rep target and the load drops after each failure.
+        val dropKg = if (plan.mode == TrainingMode.OLD_SCHOOL && !amrap) DropSet.dropKg(data.value.settings.dropSetIndex, data.value.settings.unit()) else 0f
+        val dropSet = dropKg > 0f
+        var drops = 0
+        var carried = 0
         fun frame(kg: Float) = if (plan.mode == TrainingMode.ECHO) {
             TrainerProtocol.echoControl(TrainerProtocol.EchoLevel.valueOf(plan.echoLevel.name), warmupTarget, spec.reps, amrap, plan.eccentricLoadPercent)
         } else {
-            TrainerProtocol.programParams(spec.reps, warmupTarget, amrap, plan.mode.profile(), kg, plan.progressionKg)
+            TrainerProtocol.programParams(spec.reps, warmupTarget, amrap || dropSet, plan.mode.profile(), kg, plan.progressionKg)
         }
         val end = CompletableDeferred<Unit>().also { endSet = it }
         var sentKg = base.loadKg
@@ -521,7 +528,7 @@ class WebTrainerGateway(private val library: ExerciseLibrary) : TrainerGateway {
         var powerCount = 0
         // AMRAP: ends the set on failure (stuck) or handles down. Every set: stops after 5 s without
         // movement, for safety. Armed only after the warm-up and a full rep range.
-        val failure = FailureDetector(stopAtBottom = amrap)
+        val failure = FailureDetector(stopAtBottom = amrap || dropSet)
         var autoStop: Int? = null
         suspend fun begin() {
             repCounters.value = null
@@ -582,14 +589,28 @@ class WebTrainerGateway(private val library: ExerciseLibrary) : TrainerGateway {
                     avgPower = if (powerCount > 0) powerSum / powerCount else 0f,
                     autoStopSeconds = autoStop
                 )
-                if (!amrap && working >= spec.reps) break
-                if (failure.shouldStop) break
+                if (dropSet) {
+                    // Drop set: the load goes down after a failed rep; the reps of the earlier loads add up.
+                    live.value = live.value?.copy(reps = carried + working, doneReps = carried + working)
+                    if (failure.shouldStop) {
+                        val next = DropSet.next(sentKg, dropKg, drops)
+                        if (next == null) break
+                        carried += working; working = 0; warmupTarget = 1; warmup = 0; drops++
+                        sentKg = next; failure.reset(); autoStop = null
+                        live.value = live.value?.copy(loadKg = next, autoStopSeconds = null)
+                        begin()
+                        continue
+                    }
+                } else {
+                    if (!amrap && working >= spec.reps) break
+                    if (failure.shouldStop) break
+                }
                 delay(100)
             }
         } finally {
             withContext(NonCancellable) { runCatching { t.send(TrainerProtocol.reset()) } }
         }
-        return working
+        return carried + working
     }
 
     /** Reps at a steady tempo; the handles go up and down with them. */
@@ -784,15 +805,17 @@ private data class SavedSettings(
     val lb: Boolean = false, val defaultReps: Int = 10, val defaultSets: Int = 3, val defaultPercent: Int = 60,
     val autoplay: Boolean = false, val stopAtTop: Boolean = false, val beeps: Boolean = true, val videos: Boolean = true,
     val warmupReps: Int = 3, val defaultAmrap: Boolean = false, val defaultRest: Int = 90,
-    val fastOldSchoolRamp: Boolean = false, val oldSchoolRampVariant: Int = if (fastOldSchoolRamp) 1 else 0
+    val fastOldSchoolRamp: Boolean = false, val oldSchoolRampVariant: Int = if (fastOldSchoolRamp) 1 else 0,
+    val oldSchoolEccentricPercent: Int = 100, val dropSetIndex: Int = 0
 ) {
     fun unit() = if (lb) WeightUnit.LB else WeightUnit.KG
-    fun toClean() = CleanSettings(unit(), defaultReps, defaultSets, defaultPercent, autoplay, stopAtTop, warmupReps, beeps, videos, defaultAmrap, defaultRest, oldSchoolRampVariant.coerceIn(0, 2))
+    fun toClean() = CleanSettings(unit(), defaultReps, defaultSets, defaultPercent, autoplay, stopAtTop, warmupReps, beeps, videos, defaultAmrap, defaultRest, oldSchoolRampVariant.coerceIn(0, 2), oldSchoolEccentricPercent.coerceIn(50, 150), dropSetIndex.coerceIn(0, 4))
 
     companion object {
         fun from(s: CleanSettings) = SavedSettings(
             s.unit == WeightUnit.LB, s.defaultReps, s.defaultSets, s.defaultPercent, s.autoplay, s.stopAtTop, s.beeps, s.videos, s.warmupReps, s.defaultAmrap,
-            s.defaultRestSeconds.coerceIn(15, 600), s.oldSchoolRampVariant > 0, s.oldSchoolRampVariant
+            s.defaultRestSeconds.coerceIn(15, 600), s.oldSchoolRampVariant > 0, s.oldSchoolRampVariant,
+            s.oldSchoolEccentricPercent, s.dropSetIndex
         )
     }
 }
