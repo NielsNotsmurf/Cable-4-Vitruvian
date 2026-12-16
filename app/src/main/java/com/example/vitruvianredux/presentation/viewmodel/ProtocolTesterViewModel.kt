@@ -9,6 +9,7 @@ import com.example.vitruvianredux.data.ble.VitruvianBleManager
 import com.example.vitruvianredux.data.logger.ConnectionLogger
 import com.example.vitruvianredux.data.repository.BleRepository
 import com.example.vitruvianredux.util.DeviceInfo
+import com.example.vitruvianredux.util.Group4Probe
 import com.example.vitruvianredux.util.ProtocolBuilder
 import com.example.vitruvianredux.util.ProtocolTester
 import com.example.vitruvianredux.util.ProtocolTester.TestConfig
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import nl.nielsnotsmurf.cleanui.trainer.TrainerProtocol
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import javax.inject.Inject
@@ -49,7 +51,8 @@ class ProtocolTesterViewModel @Inject constructor(
             val currentPhase: ProtocolTester.ExerciseCyclePhase,
             val phaseIndex: Int,
             val totalPhases: Int,
-            val elapsedWaitSeconds: Int = 0
+            val elapsedWaitSeconds: Int = 0,
+            val totalWaitSeconds: Int = 15
         ) : TestState()
 
         data class ExerciseCycleCompleted(
@@ -72,6 +75,20 @@ class ProtocolTesterViewModel @Inject constructor(
     private val _testMode = MutableStateFlow(TestMode.RECOMMENDED)
     val testMode: StateFlow<TestMode> = _testMode.asStateFlow()
 
+    private val _group4Config = MutableStateFlow(Group4Probe.Config())
+    val group4Config: StateFlow<Group4Probe.Config> = _group4Config.asStateFlow()
+
+    private val _probeRuns = MutableStateFlow<List<Group4Probe.Run>>(emptyList())
+    val probeRuns: StateFlow<List<Group4Probe.Run>> = _probeRuns.asStateFlow()
+
+    fun setGroup4Config(config: Group4Probe.Config) {
+        _group4Config.value = config
+    }
+
+    fun clearProbeRuns() {
+        _probeRuns.value = emptyList()
+    }
+
     private var testJob: Job? = null
     private var foundDevice: BluetoothDevice? = null
 
@@ -79,7 +96,7 @@ class ProtocolTesterViewModel @Inject constructor(
         QUICK("Quick Test", "Test the 3 most common configurations"),
         RECOMMENDED("Recommended", "Test 7 recommended configurations"),
         COMPREHENSIVE("Comprehensive", "Test ALL protocol/delay combinations (35 tests)"),
-        EXERCISE_CYCLE("Exercise Cycle", "Test full start/wait/stop sequence (15 sec)")
+        EXERCISE_CYCLE("Exercise Cycle", "Test full start/wait/stop sequence, with group 4 experiment (10-60 sec)")
     }
 
     /**
@@ -598,23 +615,37 @@ class ProtocolTesterViewModel @Inject constructor(
                 totalPhases = phases.size
             )
 
-            val configStart = System.currentTimeMillis()
             Timber.d("EXERCISE_CYCLE: Phase 4 - Sending workout configuration...")
 
-            // Build a safe test workout config: Old School, 10kg, 3 reps, 0 warmup
+            // Old School base frame with only group 4 (bytes 0x48..0x4F) replaced by the experiment values.
+            // The experimental Old School settings (ramp variant, eccentric %) are put back to their
+            // defaults while the frame is built, so the base is always the plain Old School profile.
+            val probe = _group4Config.value.sanitized()
             val testParams = com.example.vitruvianredux.domain.model.WorkoutParameters(
                 workoutType = com.example.vitruvianredux.domain.model.WorkoutType.Program(
                     com.example.vitruvianredux.domain.model.ProgramMode.OldSchool
                 ),
-                weightPerCableKg = 10f,
+                weightPerCableKg = probe.weightKg,
                 reps = 3,
                 warmupReps = 0,
                 progressionRegressionKg = 0f,
                 isJustLift = false,
                 isAMRAP = false
             )
-            val programFrame = ProtocolBuilder.buildProgramParams(testParams)
+            val savedRamp = TrainerProtocol.oldSchoolRampVariant
+            val savedEcc = TrainerProtocol.oldSchoolEccentricPercent
+            val baseFrame = try {
+                TrainerProtocol.oldSchoolRampVariant = 0
+                TrainerProtocol.oldSchoolEccentricPercent = 100
+                ProtocolBuilder.buildProgramParams(testParams)
+            } finally {
+                TrainerProtocol.oldSchoolRampVariant = savedRamp
+                TrainerProtocol.oldSchoolEccentricPercent = savedEcc
+            }
+            val programFrame = Group4Probe.applyGroup4(baseFrame, probe)
+            Timber.d("EXERCISE_CYCLE: PROGRAM frame: ${Group4Probe.hex(programFrame)}")
 
+            val configStart = System.currentTimeMillis()
             val configResult = testManager.sendCommand(programFrame)
             val configDuration = System.currentTimeMillis() - configStart
 
@@ -623,7 +654,8 @@ class ProtocolTesterViewModel @Inject constructor(
                 success = configResult.isSuccess,
                 durationMs = configDuration,
                 commandSent = programFrame,
-                notes = "Mode: Old School, Weight: 10kg, Reps: 3",
+                notes = "Old School base, group 4 (0x48-0x4F) = ${probe.label} -> ${Group4Probe.group4Hex(programFrame)}, " +
+                    "${probe.weightKg} kg/cable, 3 reps. Write without response: success only means queued.",
                 errorMessage = if (configResult.isFailure) "Config command failed" else null
             ))
             _exerciseCycleResults.value = phaseResults.toList()
@@ -668,14 +700,27 @@ class ProtocolTesterViewModel @Inject constructor(
             // Start monitor polling to keep connection alive (Heartbeat)
             // This is critical to prevent the 10-second watchdog disconnect
             Timber.d("EXERCISE_CYCLE: Starting monitor polling (heartbeat)")
+            val samples = mutableListOf<Group4Probe.Sample>()
+            val sampleStart = System.currentTimeMillis()
+            val sampleJob = viewModelScope.launch {
+                testManager.monitorData.collect { m ->
+                    samples.add(
+                        Group4Probe.Sample(
+                            tMs = System.currentTimeMillis() - sampleStart,
+                            loadA = m.loadA, loadB = m.loadB,
+                            positionA = m.positionA, positionB = m.positionB
+                        )
+                    )
+                }
+            }
             testManager.startMonitorPolling()
 
-            // Phase 6: WAIT (15 seconds)
-            Timber.d("EXERCISE_CYCLE: Phase 6 - Waiting 15 seconds...")
+            // Phase 6: WAIT (configurable)
+            Timber.d("EXERCISE_CYCLE: Phase 6 - Waiting ${probe.waitSeconds} seconds...")
             val waitStart = System.currentTimeMillis()
             var disconnected = false
 
-            for (second in 0 until 15) {
+            for (second in 0 until probe.waitSeconds) {
                 // Check for early disconnection
                 if (testManager.connectionState.value !is ConnectionStatus.Ready) {
                     Timber.e("EXERCISE_CYCLE: Disconnected during wait at second ${second + 1}")
@@ -687,12 +732,21 @@ class ProtocolTesterViewModel @Inject constructor(
                     currentPhase = ProtocolTester.ExerciseCyclePhase.WAIT,
                     phaseIndex = 5,
                     totalPhases = phases.size,
-                    elapsedWaitSeconds = second + 1
+                    elapsedWaitSeconds = second + 1,
+                    totalWaitSeconds = probe.waitSeconds
                 )
                 delay(1000)
             }
 
             val waitDuration = System.currentTimeMillis() - waitStart
+            sampleJob.cancel()
+            _probeRuns.value = _probeRuns.value + Group4Probe.Run(
+                number = _probeRuns.value.size + 1,
+                config = probe,
+                frameHex = Group4Probe.hex(programFrame),
+                samples = samples.toList(),
+                disconnected = disconnected
+            )
 
             if (disconnected) {
                 phaseResults.add(ProtocolTester.ExerciseCyclePhaseResult(
@@ -711,7 +765,7 @@ class ProtocolTesterViewModel @Inject constructor(
                 phase = ProtocolTester.ExerciseCyclePhase.WAIT,
                 success = true,
                 durationMs = waitDuration,
-                notes = "Waited 15 seconds (Stable)"
+                notes = "Waited ${probe.waitSeconds} seconds (stable), ${samples.size} samples recorded"
             ))
             _exerciseCycleResults.value = phaseResults.toList()
 
@@ -893,6 +947,15 @@ class ProtocolTesterViewModel @Inject constructor(
         )
     }
 
+    /** Shareable comparison of all group 4 runs since the last clear. */
+    fun generateProbeReport(): String = buildString {
+        appendLine("Cable group 4 experiment")
+        appendLine("Device: ${_currentDeviceName.value ?: "Unknown"}")
+        appendLine("Android: ${DeviceInfo.androidVersionFull}, app ${DeviceInfo.appVersionName}")
+        appendLine()
+        append(Group4Probe.formatComparison(_probeRuns.value))
+    }
+
     /**
      * Generate shareable report for exercise cycle test
      */
@@ -902,7 +965,7 @@ class ProtocolTesterViewModel @Inject constructor(
             deviceName = _currentDeviceName.value ?: "Unknown",
             androidVersion = DeviceInfo.androidVersionFull,
             appVersion = DeviceInfo.appVersionName
-        )
+        ) + "\n" + Group4Probe.formatComparison(_probeRuns.value)
     }
 
     /**
