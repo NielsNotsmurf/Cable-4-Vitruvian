@@ -131,6 +131,8 @@ fun TodayScreen(
             }
         }
 
+        item { TreckPromo() }
+
         item {
             Card(Modifier.tourTarget(TourTargets.WHO)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
