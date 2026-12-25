@@ -2,7 +2,7 @@
 """Prepare the App Store listing for Cable and submit it for review via the App Store Connect API.
 
 Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUILD (build number = run number of "iOS TestFlight").
-Optional: BUNDLE_ID, VERSION, SUBMIT (1 submits; default 0 only fills in the draft),
+Optional: BUNDLE_ID, VERSION, SUBMIT (1 submits; default 0 fills in the draft and checks that it is complete),
 REVIEW_FIRST/LAST/EMAIL/PHONE (else the contact already saved in App Store Connect is reused).
 Idempotent. Exits non-zero when Apple refuses the submission. Results are also GitHub annotations.
 """
@@ -178,15 +178,20 @@ def main():
 
     free_everywhere(app)
 
-    if os.environ.get("SUBMIT", "0") != "1":
-        return note("notice", f"Draft filled in with build {number}, not submitted.")
+    submit = os.environ.get("SUBMIT", "0") == "1"
     open_ = call("GET", f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
     rs = open_[0] if open_ else call("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
         "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
-    if not call("GET", f"/reviewSubmissions/{rs['id']}/items")["data"]:
-        call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+    items = call("GET", f"/reviewSubmissions/{rs['id']}/items")["data"]
+    if not items:
+        # Apple checks everything here and refuses with the full list of what is missing.
+        items = [call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
             "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": rs["id"]}},
-            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
+            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})["data"]]
+    if not submit:
+        for it in items:  # taken out again, so the draft stays editable
+            call("DELETE", f"/reviewSubmissionItems/{it['id']}")
+        return note("notice", f"Draft with build {number} is complete and ready to submit. Not submitted.")
     r = call("PATCH", f"/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"], "attributes": {"submitted": True}}})
     note("notice", f"Submitted build {number} for App Review, state {r['data']['attributes'].get('state')}")
 
