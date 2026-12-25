@@ -4,6 +4,7 @@ export interface Env {
   CODES: KVNamespace;
   ALLOWED_ORIGINS: string;
   MAIL_FROM: string;
+  EMAIL?: { send(m: { from: string; to: string; subject: string; text: string }): Promise<unknown> };
   EMAIL_API_KEY?: string;
   TURNSTILE_SECRET?: string;
 }
@@ -46,15 +47,19 @@ async function limited(env: Env, key: string, max: number, windowSec: number): P
 }
 
 async function sendCode(env: Env, email: string, code: string): Promise<void> {
-  // Resend. Needs RESEND_API_KEY secret and a sender on a verified domain (MAIL_FROM). Never log the address.
+  // Cloudflare Email Sending when the EMAIL binding exists, else Resend. MAIL_FROM must be on a verified domain.
+  // Never log the address.
+  const subject = `Your Cable code: ${code}`;
+  const text = `Your Cable sign-in code is ${code}. It expires in 10 minutes. If you did not ask for it, ignore this email.`;
+  if (env.EMAIL) {
+    await env.EMAIL.send({ from: env.MAIL_FROM, to: email, subject, text });
+    return;
+  }
   if (!env.EMAIL_API_KEY) throw new Error("email not configured");
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${env.EMAIL_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      from: env.MAIL_FROM, to: [email], subject: `Your Cable code: ${code}`,
-      text: `Your Cable sign-in code is ${code}. It expires in 10 minutes. If you did not ask for it, ignore this email.`,
-    }),
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject, text }),
   });
   if (!r.ok) throw new Error("email failed");
 }
@@ -138,6 +143,7 @@ export default {
       if (url.pathname === "/sync/push" && req.method === "POST") {
         const b = (await req.json()) as { records: { kind: string; id: string; data: unknown; updatedAt: number; deleted?: boolean }[] };
         if (!Array.isArray(b.records) || b.records.length > 500) return json(req, env, { error: "bad_batch" }, 400);
+        if (b.records.length === 0) return json(req, env, { ok: true });
         await env.DB.batch(b.records.map((r) =>
           env.DB.prepare(
             `INSERT INTO records (user_id, kind, id, data, updated_at, deleted) VALUES (?,?,?,?,?,?)
