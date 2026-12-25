@@ -292,7 +292,7 @@ object ProtocolTester {
         INITIALIZE("Initialize", "Sending INIT command"),
         CONFIGURE("Configure", "Sending workout configuration"),
         START("Start", "Sending START command"),
-        WAIT("Wait", "Holding active for 15 seconds"),
+        WAIT("Wait", "Holding active while loads are recorded"),
         STOP_PRIMARY("Stop (0x05)", "Sending primary STOP command"),
         STOP_OFFICIAL("Stop (0x50)", "Sending official stop packet"),
         CLEANUP("Cleanup", "Disconnecting and cleaning up")
@@ -351,8 +351,7 @@ object ProtocolTester {
 
             result.commandSent?.let { cmd ->
                 val hexStr = cmd.joinToString(" ") { "%02X".format(it) }
-                val truncated = if (cmd.size > 16) "$hexStr... (${cmd.size} bytes)" else hexStr
-                appendLine("   Sent: $truncated")
+                appendLine("   Sent (${cmd.size} bytes): $hexStr")
             }
 
             result.notes?.let { appendLine("   Notes: $it") }

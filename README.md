@@ -18,6 +18,15 @@
   <b>Cable: an unofficial app for the Vitruvian V-Form &amp; Trainer+.</b><br>
   Train without a subscription. Not affiliated with Vitruvian.<br>
   Black and white, offline, no cloud accounts. Talks to the trainer directly over Bluetooth.<br>
+</p>
+
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Google%20Play-Get%20it%20now-000000?style=for-the-badge&logo=googleplay&logoColor=white"></a>
+  <a href="#install"><img alt="App Store, coming soon" src="https://img.shields.io/badge/App%20Store-Coming%20soon-555555?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://nielsnotsmurf.github.io/Cable-4-Vitruvian/app/"><img alt="Open the web app" src="https://img.shields.io/badge/Web%20app-Open-000000?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+</p>
+
+<p align="center">
   <a href="#install">Install</a> · <a href="#web-app-beta-iphone-ipad-and-any-browser">Web app (beta)</a> · <a href="https://nielsnotsmurf.github.io/Cable-4-Vitruvian/demo/">Live demo</a> · <a href="#features">Features</a> · <a href="#changelog">Changelog</a> · <a href="https://github.com/NielsNotsmurf/Cable-4-Vitruvian/issues/new?template=feedback.yml">Feedback</a>
 </p>
 
@@ -28,10 +37,8 @@
 > used here to say which hardware the app works with. Use it at your own risk.
 
 > [!TIP]
-> **Cable is now on Google Play.** Android users can install it directly from the
-> [Google Play Store](https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable).
-> I'm now working towards a native iPhone and iPad release through TestFlight.
-> [More in Support](#support).
+> **Cable is on Google Play.** The App Store version for iPhone and iPad is next, through TestFlight.
+> Until then, iPhone and iPad users can use the [web app](#web-app-beta-iphone-ipad-and-any-browser). [More in Support](#support).
 
 ## Why Cable
 
@@ -41,7 +48,7 @@
 | **Offline first** | Everything stays on your phone. Back up to a single JSON file. |
 | **Train together** | Up to 4 lifters per session, sets rotate, each with their own 1RM and PIN. |
 | **Smart loading** | Loads as a % of your 1RM, with estimated 1RMs for 362 exercises. |
-| **Auto updates** | Install from Google Play for automatic app updates. Obtainium is also available for users who prefer GitHub releases. |
+| **Always up to date** | Google Play updates Cable for you. Prefer GitHub releases? Obtainium does the same. |
 
 <!-- This README grows with the app: every change that adds or changes a feature also adds a line to Features and Changelog. -->
 
@@ -88,7 +95,7 @@ clickable web version with a simulated trainer and example lifters. Nothing to i
 | --- | --- |
 | History and analytics | Workouts, personal records and volume over time. Opens on a body map coloured by the measure (reps, volume, …) and period (week, year, …) you pick, with each region's heaviest load. Those filters drive the whole screen: trends, headline numbers, insights, balance and exercise cards. |
 | Donation request | Once a month a short card compares the official app (€35 a month) with Cable and asks for a donation. Later asks again in a week; Don't show again leaves only the monthly one. |
-| Old School ramp test (experimental) | Settings selector: Off (default), Variant A (TUT's first profile group 250/350/7.0 instead of 0/20/3.0) or Variant B (TUT's first two groups 250/350/7.0 and 450/600/50.0, Old School's eccentric groups kept). Untested on hardware, so tell us which feels best. |
+| Old School resistance ramp (experimental) | Settings toggle (off by default): Old School with Eccentric Only's slow-drop setting (profile group 4 `-100/-50/20.0` instead of `-260/-110/0.0`). Untested on hardware, so start with a low weight and tell us what you feel. |
 | Old School eccentric load and drop sets (experimental) | Settings: eccentric 100–150 % (scales the eccentric profile value, a guess, untested) and a drop amount: after a failed rep and a rest at the bottom the load drops by that amount and the set carries on (max 5 drops, reps add up). Untested on hardware. |
 | Export and import | Settings → Export and import saves your profiles, workouts, routines, 1RMs and settings to one file you pick, and loads it again, on Android and the web alike. |
 
@@ -104,23 +111,40 @@ clickable web version with a simulated trainer and example lifters. Nothing to i
 
 ## Install
 
-### Android (Android 8 or newer)
+Pick your store. Cable is the same app everywhere, and your data stays on your device.
 
-**Recommended: install Cable from Google Play.** This is the easiest way to install the app and receive updates automatically:
+| | Platform | Status |
+|---|---|---|
+| <a href="https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable"><img alt="Google Play" src="https://img.shields.io/badge/Google%20Play-000000?style=flat-square&logo=googleplay&logoColor=white"></a> | Android 8 or newer | **Available now.** [Get Cable on Google Play](https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable). Updates arrive automatically. |
+| <img alt="App Store" src="https://img.shields.io/badge/App%20Store-555555?style=flat-square&logo=apple&logoColor=white"> | iPhone and iPad | **Coming soon.** Native app through TestFlight first. Until then use the [web app](#web-app-beta-iphone-ipad-and-any-browser). |
+| <a href="https://github.com/ImranR98/Obtainium"><img alt="Obtainium" src="https://img.shields.io/badge/Obtainium-000000?style=flat-square"></a> | Android 8 or newer | **Available now.** Installs straight from GitHub releases, with updates. See below. |
 
-[**Get Cable on Google Play**](https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable)
+### Android with Obtainium
 
-Alternative installation methods:
+Prefer GitHub releases over Google Play? Obtainium installs and updates Cable from here.
 
-- **Obtainium:** install [Obtainium](https://github.com/ImranR98/Obtainium/releases), add `https://github.com/NielsNotsmurf/Cable-4-Vitruvian`, and install Cable. Obtainium can keep GitHub releases up to date.
-- **APK:** download the latest APK directly from [GitHub Releases](https://github.com/NielsNotsmurf/Cable-4-Vitruvian/releases). Updates need to be installed manually.
+1. Install [Obtainium](https://github.com/ImranR98/Obtainium/releases).
+2. Tap **Add app**, paste `https://github.com/NielsNotsmurf/Cable-4-Vitruvian` and tap **Add**.
+3. Install Cable. Obtainium tells you when a new release is out.
+
+You can also download the APK from [GitHub Releases](https://github.com/NielsNotsmurf/Cable-4-Vitruvian/releases), but then updates are manual.
+
+### Taking your data with you
+
+Switching between Google Play, Obtainium or the web app takes two minutes, and everything keeps working: profiles, PINs, workouts, routines, 1RMs and settings all come along.
+
+1. In your current Cable, open **Settings → Export and import** and tap **Export**. Save the file somewhere you can reach it.
+2. Install Cable the new way (Google Play, Obtainium or web app).
+3. In the new Cable, open **Settings → Export and import**, tap **Import** and pick the file.
+
+> [!IMPORTANT]
+> The Google Play and Obtainium builds are signed with different keys, so Android will not install one over the
+> other. Export first, uninstall the old one, install the new one, then import. Pick one and you get its updates from then on.
 
 > [!NOTE]
-> **Installed Cable before 2026-10-29?** Cable now has its own app ID, so it installs next to Project Phoenix
-> instead of over it. Your old Cable stays installed as a separate app and won't update anymore.
-> In the old app, use Settings → Backup and restore to save everything to Download/Cable. Then
-> remove it in Obtainium, add `https://github.com/NielsNotsmurf/Cable-4-Vitruvian` again, install,
-> and import that file in the new app under Settings → Export and import.
+> **Installed Cable before 2026-10-29?** Cable now has its own app ID, so your old Cable stays as a separate app and no longer updates.
+> In the old app use Settings → Backup and restore (saves to Download/Cable), then install Cable as above
+> and import that file under Settings → Export and import.
 
 ### Web app (beta, iPhone, iPad and any browser)
 
