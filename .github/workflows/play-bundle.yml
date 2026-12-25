@@ -2,15 +2,24 @@ name: Google Play bundle
 
 # Run by hand (Actions > Google Play bundle > Run workflow). Builds the signed Play version
 # (-Pplay=true: no external payment or donation links, no classic layout) as an .aab to upload
-# in Play Console. It doesn't publish anything itself.
+# in Play Console. With "upload" it also sends the build to the internal test track and/or the
+# store listing (play/store) to Google Play. Uploading only works on the play-store branch and
+# never touches production. One-time setup: docs/PLAY_STORE.md.
 on:
   workflow_dispatch:
+    inputs:
+      upload:
+        description: What to send to Google Play
+        type: choice
+        default: nothing
+        options: [nothing, build, listing, build and listing]
 
 permissions:
   contents: read
 
 jobs:
   bundle:
+    if: inputs.upload != 'listing'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -56,3 +65,55 @@ jobs:
         with:
           name: cable-play-${{ env.APP_VERSION_NAME }}
           path: app/build/outputs/bundle/productionRelease/*.aab
+
+  upload:
+    needs: bundle
+    if: >-
+      !cancelled() && inputs.upload != 'nothing' && github.ref == 'refs/heads/play-store' &&
+      (needs.bundle.result == 'success' || needs.bundle.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: google-play-upload
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read Google Cloud settings
+        run: |
+          . play/google-cloud.env
+          if [ -z "$GCP_PROJECT_NUMBER" ]; then
+            echo "::error::GCP_PROJECT_NUMBER is empty. Do the one-time setup in docs/PLAY_STORE.md."
+            exit 1
+          fi
+          {
+            echo "GCP_PROVIDER=projects/$GCP_PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/cable"
+            echo "GCP_ACCOUNT=cable-play-upload@$GCP_PROJECT_ID.iam.gserviceaccount.com"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v7
+        if: inputs.upload != 'listing'
+        with:
+          pattern: cable-play-*
+          path: bundle
+          merge-multiple: true
+
+      - uses: google-github-actions/auth@v3
+        id: auth
+        with:
+          workload_identity_provider: ${{ env.GCP_PROVIDER }}
+          service_account: ${{ env.GCP_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+
+      - name: Upload to Google Play
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          UPLOAD: ${{ inputs.upload }}
+        run: |
+          args=()
+          case "$UPLOAD" in *listing*) args+=(--listing) ;; esac
+          case "$UPLOAD" in *build*) args+=(--bundle "$(find bundle -name '*.aab' | head -1)") ;; esac
+          python3 play/upload.py "${args[@]}"
