@@ -4,7 +4,7 @@ export interface Env {
   CODES: KVNamespace;
   ALLOWED_ORIGINS: string;
   MAIL_FROM: string;
-  EMAIL?: { send(m: { from: string; to: string; subject: string; text: string }): Promise<unknown> };
+  EMAIL?: { send(m: { from: { email: string; name: string }; to: string; subject: string; text: string }): Promise<unknown> };
   EMAIL_API_KEY?: string;
   TURNSTILE_SECRET?: string;
 }
@@ -52,7 +52,8 @@ async function sendCode(env: Env, email: string, code: string): Promise<void> {
   const subject = `Your Cable code: ${code}`;
   const text = `Your Cable sign-in code is ${code}. It expires in 10 minutes. If you did not ask for it, ignore this email.`;
   if (env.EMAIL) {
-    await env.EMAIL.send({ from: env.MAIL_FROM, to: email, subject, text });
+    const sender = env.MAIL_FROM.match(/<(.+)>/)?.[1] ?? env.MAIL_FROM;
+    await env.EMAIL.send({ from: { email: sender, name: "Cable" }, to: email, subject, text });
     return;
   }
   if (!env.EMAIL_API_KEY) throw new Error("email not configured");
