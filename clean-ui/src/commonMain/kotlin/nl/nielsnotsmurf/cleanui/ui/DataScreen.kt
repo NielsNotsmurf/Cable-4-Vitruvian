@@ -41,6 +41,8 @@ import nl.nielsnotsmurf.cleanui.ui.components.SectionLabel
 fun DataScreen(
     gateway: TrainerGateway,
     store: CleanUiStore,
+    /** Signed in to cloud sync: deleting workouts deletes them on every device. */
+    synced: Boolean = false,
     /** Platform extras below the data options (the web's usage counts and install guide). */
     extras: (@Composable () -> Unit)? = null
 ) {
@@ -120,7 +122,7 @@ fun DataScreen(
         if (!confirmDelete) {
             PrimaryButton("Delete all workouts", onClick = { confirmDelete = true; message = null })
         } else {
-            Text("Delete every workout? Profiles, 1RMs and routines stay.", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text("Delete every workout${if (synced) ", also on your other devices" else ""}? Profiles, 1RMs and routines stay.", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             PrimaryButton("Yes, delete them", accent = true, onClick = {
                 gateway.deleteAllWorkouts()
                 confirmDelete = false

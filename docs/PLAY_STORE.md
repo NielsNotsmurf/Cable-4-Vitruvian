@@ -52,6 +52,15 @@ Eenmalig instellen, zonder sleutels of geheimen (de workflow logt in via GitHub 
 - *Kunnen gebruikers vragen om verwijdering?* Ja: data staat alleen op het apparaat en wordt gewist via de app of door te verwijderen.
 - Geen advertentie-ID, geen derde-partij-SDK's die data verzamelen.
 
+### Vanaf 2.1 (met inloggen en sync)
+
+- *Verzamelt of deelt je app gebruikersgegevens?* **Ja, verzamelt; deelt niet.** Cloudflare verwerkt het voor Cable en telt niet als delen.
+- Alles hieronder: optioneel, doel *App functionality* (e-mailadres ook *Account management*), niet tijdelijk verwerkt.
+  - Personal info: *Name* (profielnaam), *Email address*, *User IDs*.
+  - Health and fitness: *Fitness info* (workouts, 1RM's), *Health info* (hartslag per workout).
+- *Versleuteld tijdens verzending?* Ja.
+- *Account aanmaken?* Ja, met e-mailadres en een code. Verwijder-URL: https://nielsnotsmurf.github.io/Cable-4-Vitruvian/delete-account/
+
 ## Openstaand risico
 
 - De oefennamen en de lange "How to do it"-teksten komen uit de openbare exercise library (gebaseerd op Vitruvian). Namen zijn prima; als je helemaal zeker wil zijn, vervang de lange teksten later door eigen teksten (de korte samenvattingen zijn al door Cable zelf gegenereerd).

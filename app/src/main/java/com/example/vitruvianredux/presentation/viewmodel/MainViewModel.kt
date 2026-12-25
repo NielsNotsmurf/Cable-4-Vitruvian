@@ -2847,6 +2847,14 @@ class MainViewModel @Inject constructor(
     /** Adds the backup's data; existing ids are skipped. */
     suspend fun importDataJson(json: String): Boolean = dataBackupManager.importFromJson(json).isSuccess
 
+    /** Profiles and workouts for cloud sync (Clean Settings, Sync between devices). */
+    suspend fun syncSnapshot(): nl.nielsnotsmurf.cleanui.sync.SyncSnapshot = dataBackupManager.syncSnapshot()
+
+    suspend fun applySync(changes: nl.nielsnotsmurf.cleanui.sync.SyncChanges) {
+        dataBackupManager.applySync(changes)
+        changes.deletedProfiles.forEach { id -> userProfileRepository.getById(id)?.let { deleteProfileNow(it) } }
+    }
+
     fun exportAllData() {
         viewModelScope.launch {
             _isExporting.value = true
@@ -3432,15 +3440,17 @@ class MainViewModel @Inject constructor(
     }
 
     fun deleteProfile(profile: com.example.vitruvianredux.data.local.UserProfileEntity) {
-        viewModelScope.launch {
-            if (userProfileRepository.getCount() > 1) {
-                userProfileRepository.delete(profile)
-                if (activeProfileId.value == profile.id) {
-                    val remaining = userProfileRepository.getAllProfiles()
-                        .firstOrNull()
-                        ?.firstOrNull { it.id != profile.id }
-                    if (remaining != null) profileManager.setActiveProfile(remaining.id)
-                }
+        viewModelScope.launch { deleteProfileNow(profile) }
+    }
+
+    private suspend fun deleteProfileNow(profile: com.example.vitruvianredux.data.local.UserProfileEntity) {
+        if (userProfileRepository.getCount() > 1) {
+            userProfileRepository.delete(profile)
+            if (activeProfileId.value == profile.id) {
+                val remaining = userProfileRepository.getAllProfiles()
+                    .firstOrNull()
+                    ?.firstOrNull { it.id != profile.id }
+                if (remaining != null) profileManager.setActiveProfile(remaining.id)
             }
         }
     }

@@ -18,6 +18,8 @@ import nl.nielsnotsmurf.cleanui.model.TestAnchor
 import nl.nielsnotsmurf.cleanui.model.TrainerConnection
 import nl.nielsnotsmurf.cleanui.model.TrainingMode
 import nl.nielsnotsmurf.cleanui.model.WeightUnit
+import nl.nielsnotsmurf.cleanui.sync.SyncChanges
+import nl.nielsnotsmurf.cleanui.sync.SyncSnapshot
 
 /**
  * The only door between the Clean UI and the rest of the app.
@@ -172,6 +174,12 @@ interface TrainerGateway {
 
     /** Restores text from [exportData]. False when it can't be read. */
     suspend fun importData(data: String): Boolean = false
+
+    /** The profiles and workouts stored right now, for cloud sync. Read from storage, not from a cached list. */
+    suspend fun syncSnapshot(): SyncSnapshot
+
+    /** Stores changes from the cloud; returns once they're saved. The last profile is never deleted. */
+    suspend fun applySync(changes: SyncChanges)
 
     val settings: Flow<CleanSettings>
 

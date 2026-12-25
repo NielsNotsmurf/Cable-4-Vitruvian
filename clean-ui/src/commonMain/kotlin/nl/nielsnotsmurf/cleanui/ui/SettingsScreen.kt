@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import nl.nielsnotsmurf.cleanui.model.CleanSettings
 import nl.nielsnotsmurf.cleanui.model.LedScheme
 import nl.nielsnotsmurf.cleanui.model.WeightUnit
+import nl.nielsnotsmurf.cleanui.sync.SyncStatus
 import nl.nielsnotsmurf.cleanui.theme.CleanColors
 import nl.nielsnotsmurf.cleanui.ui.components.CleanFilterChip
 import nl.nielsnotsmurf.cleanui.ui.components.ConnectionPill
@@ -83,6 +84,8 @@ fun SettingsScreen(
     onStartTour: () -> Unit,
     onPairHeartRate: ((lifterId: String) -> Unit)?,
     onData: () -> Unit,
+    sync: SyncStatus,
+    onSync: () -> Unit,
     onConnectionLogs: () -> Unit,
     onProtocolTester: () -> Unit,
     onSwitchToClassic: () -> Unit,
@@ -290,11 +293,20 @@ fun SettingsScreen(
                 )
                 LinkRow("Sponsor on GitHub", "If you'd rather give through GitHub Sponsors", { uriHandler.openUri(SPONSOR_URL) })
             }
-            LinkRow("Privacy policy", "What Cable stores (only on this device) and what it never collects", { uriHandler.openUri(PRIVACY_URL) })
+            LinkRow("Privacy policy", "What Cable stores, and what it never collects", { uriHandler.openUri(PRIVACY_URL) })
         }
 
         SectionLabel("Data", Modifier.padding(top = 8.dp))
         Group {
+            LinkRow(
+                "Sync between devices",
+                when {
+                    sync.problem != null -> sync.problem
+                    sync.email != null -> "On, as ${sync.email}"
+                    else -> "Optional and free: your workouts on every phone, tablet and browser"
+                },
+                onSync
+            )
             LinkRow("Export and import", "Save your profiles, workouts, routines, 1RMs and settings to a file, or load them", onData)
         }
 
