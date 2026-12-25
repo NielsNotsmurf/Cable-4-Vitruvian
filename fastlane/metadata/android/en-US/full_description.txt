@@ -1,17 +1,17 @@
-<p><b>Cable</b> is a free, open-source app for the <b>Vitruvian V-Form and Trainer+</b> digital weight trainer. It talks to your trainer directly over Bluetooth. No subscription, no ads, no tracking, no cloud account.</p>
-<p><b>Train smarter, not more complicated</b></p>
-<ul>
-<li>Load as a % of your 1RM, with estimated 1RMs for 362 exercises and a guided 1RM test</li>
-<li>Up to 4 lifters in one session. Sets rotate and everyone has their own 1RM, colour and PIN</li>
-<li>Routines with automatic progression, drop sets, AMRAP and Old School modes</li>
-<li>Live workout screen that is readable from across the room</li>
-<li>Muscle body map and history: see what you trained and how you progress</li>
-<li>Live Bluetooth heart rate per lifter</li>
-</ul>
-<p><b>Yours, and private</b></p>
-<ul>
-<li>Offline first: everything stays on your phone</li>
-<li>One-file backup and restore</li>
-<li>Free forever, open source (MIT)</li>
-</ul>
-<p>Cable is an unofficial, independent community project. It is not affiliated with, made, endorsed or supported by Vitruvian. "Vitruvian", "V-Form" and "Trainer+" are trademarks of their owner and are only used to say which hardware the app works with.</p>
+<p>Cable takes the guesswork out of cable training: every weight starts from your own 1RM. Pick an exercise, set the load, lift.</p>
+<p>For the <b>Vitruvian V-Form and Trainer+</b>, connected directly over Bluetooth. Unofficial, not affiliated with Vitruvian.</p>
+<p><b>LOADS FROM YOUR 1RM</b></p>
+<p>"Bench press, 3 sets of 10 at 60%." Cable works out the kilos for each lifter. Test your 1RM in the app or type in what you know.</p>
+<p><b>READ IT FROM THE FLOOR</b></p>
+<p>Reps and load are shown in big numbers while you pull. The rest timer starts by itself after a set.</p>
+<p><b>PICK THE MUSCLES, GET THE WORKOUT</b></p>
+<p>Choose your muscle groups and how many minutes you have. Cable puts together the exercises and keeps the same equipment together. Save your own routines too.</p>
+<p><b>SEE WHAT YOU TRAINED</b></p>
+<p>A muscle map shows reps, sets and volume, from this week to all time.</p>
+<p><b>TRAIN TOGETHER</b></p>
+<p>Up to four lifters in one session. Sets rotate, and everyone keeps their own loads, history and optional PIN.</p>
+<p><b>PRIVACY</b></p>
+<p>No account and no ads. Your workouts, profiles and heart rate stay on your device, and you can export them to one file.</p>
+<p><b>FREE</b></p>
+<p>Cable has no subscription and no in-app purchases. The source code is open (MIT).</p>
+<p>Cable is an independent community project. It is not made, endorsed or supported by Vitruvian. "Vitruvian", "V-Form" and "Trainer+" are trademarks of their owner and are only used to say which hardware the app works with.</p>
