@@ -408,7 +408,7 @@ private fun SmallButton(text: String, filled: Boolean, onClick: () -> Unit) {
             .background(if (filled) CleanColors.Accent else CleanColors.Background)
             .border(1.dp, if (filled) CleanColors.Accent else CleanColors.Line, shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 36.dp)
+            .heightIn(min = 44.dp)
             .padding(horizontal = 14.dp, vertical = 9.dp)
     )
 }

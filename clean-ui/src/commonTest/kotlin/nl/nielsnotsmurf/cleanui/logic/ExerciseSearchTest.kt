@@ -25,5 +25,7 @@ class ExerciseSearchTest {
     fun describesFromMusclesAndEquipment() {
         assertEquals("Works the forearms. Uses handles.", ExerciseSearch.describe("SA Wrist Curl", listOf("Forearms"), listOf("Handles"), "Arms"))
         assertEquals("Upper back", ExerciseSearch.muscleLabel("upper_back"))
+        assertEquals("Short bar, Bench", ExerciseSearch.equipmentLabels("SHORT_BAR, BENCH"))
+        assertEquals("", ExerciseSearch.equipmentLabels(""))
     }
 }

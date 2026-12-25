@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import nl.nielsnotsmurf.cleanui.logic.WorkoutBuilder
 import nl.nielsnotsmurf.cleanui.theme.CleanColors
+import nl.nielsnotsmurf.cleanui.ui.components.InfoButton
 
 /** Body regions, in the order the classic muscle-group picker shows them. */
 val BODY_REGIONS = listOf("Chest", "Back", "Shoulders", "Arms", "Legs", "Core")
@@ -67,12 +68,21 @@ fun WorkoutBuilderCard(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("BUILD A WORKOUT", style = MaterialTheme.typography.labelSmall, color = CleanColors.Glow)
-        Text(
-            "What are you training?",
-            style = MaterialTheme.typography.headlineSmall,
-            color = Color.White,
-            fontWeight = FontWeight.Bold
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "What are you training?",
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            InfoButton(
+                title = "Build a workout",
+                text = "The number behind a muscle group is how many of its exercises have a tested 1RM. Loads follow each " +
+                    "lifter's 1RM, and exercises on the same equipment stay together.",
+                tint = Color.White.copy(alpha = 0.8f)
+            )
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BODY_REGIONS.forEach { r ->
                 val on = r in selected
@@ -86,25 +96,20 @@ fun WorkoutBuilderCard(
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WorkoutBuilder.DURATIONS.forEach { m -> DarkChip("$m min", minutes == m) { minutes = m } }
         }
-        Text(
-            "Numbers are exercises with a tested 1RM. Loads follow each lifter's 1RM, same equipment stays together.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = 0.65f)
-        )
         val ready = selected.isNotEmpty()
         Box(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (ready) CleanColors.Glow else Color.White.copy(alpha = 0.12f))
+                .background(if (ready) CleanColors.Accent else Color.White.copy(alpha = 0.12f))
                 .clickable(enabled = ready, role = Role.Button) { onBuild(BODY_REGIONS.filter { it in selected }, minutes) },
             contentAlignment = Alignment.Center
         ) {
             Text(
                 if (ready) "Build my workout" else "Pick one or more groups",
                 style = MaterialTheme.typography.labelLarge,
-                color = if (ready) CleanColors.Ink else Color.White.copy(alpha = 0.6f)
+                color = if (ready) Color.White else Color.White.copy(alpha = 0.7f)
             )
         }
     }
@@ -119,7 +124,7 @@ private fun DarkChip(text: String, selected: Boolean, onClick: () -> Unit) {
             .background(if (selected) Color.White else Color.Transparent)
             .border(1.dp, if (selected) Color.White else Color.White.copy(alpha = 0.3f), shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 38.dp)
+            .heightIn(min = 44.dp)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center
     ) {

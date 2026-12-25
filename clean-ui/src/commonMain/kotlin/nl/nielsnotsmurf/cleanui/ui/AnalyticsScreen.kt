@@ -82,6 +82,7 @@ import nl.nielsnotsmurf.cleanui.theme.CleanColors
 import nl.nielsnotsmurf.cleanui.ui.components.BodyMap
 import nl.nielsnotsmurf.cleanui.ui.components.BodySide
 import nl.nielsnotsmurf.cleanui.ui.components.CleanFilterChip
+import nl.nielsnotsmurf.cleanui.ui.components.InfoButton
 import nl.nielsnotsmurf.cleanui.ui.components.LifterChip
 import nl.nielsnotsmurf.cleanui.ui.components.OneRepMaxDialog
 import nl.nielsnotsmurf.cleanui.ui.components.SectionLabel
@@ -402,7 +403,13 @@ private fun BodyCard(
 
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel(measure.label, Modifier.weight(1f))
+            SectionLabel(measure.label)
+            InfoButton(
+                title = "Muscle map",
+                text = "The colour shows ${measure.label.lowercase()}. The numbers are your best 1RM per region in $unitName: chest and " +
+                    "back as total load (both cables on one bar), the rest per cable."
+            )
+            Spacer(Modifier.weight(1f))
             Row(
                 Modifier.clip(RoundedCornerShape(50)).border(1.dp, CleanColors.Line, RoundedCornerShape(50))
             ) {
@@ -443,10 +450,6 @@ private fun BodyCard(
             )
             Text(max?.let { formatMeasure(it, measure, unit, compact = true) } ?: "–", style = MaterialTheme.typography.bodySmall)
         }
-        Text(
-            "Numbers are your best 1RM per region in $unitName: chest and back as total load (both cables on one bar), the rest per cable.",
-            style = MaterialTheme.typography.bodySmall
-        )
         if (region != null) {
             Row(
                 Modifier
@@ -454,7 +457,7 @@ private fun BodyCard(
                     .clip(RoundedCornerShape(50))
                     .background(CleanColors.Ink)
                     .clickable(role = Role.Button) { onRegion(null) }
-                    .heightIn(min = 36.dp)
+                    .heightIn(min = 44.dp)
                     .padding(start = 14.dp, end = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
