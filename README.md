@@ -231,6 +231,7 @@ no imports from `:app`).
 
 ## Changelog
 
+- **2026-12-25:** Smoother feel (app and web): buttons and chips spring on touch, screens fade in softly. Sharper store texts.
 - **2026-12-02:** Cable is available on Google Play. The rest timer now keeps running when you switch to another app.
 - **2026-11-18:** Settings shows the price: €35 once to use Cable, versus €35 a month for the official app.
   A short donation request shows once a month, with Later and Don't show again (app and web).

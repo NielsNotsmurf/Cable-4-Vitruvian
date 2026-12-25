@@ -1,6 +1,14 @@
 package nl.nielsnotsmurf.cleanui.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,6 +65,18 @@ import nl.nielsnotsmurf.cleanui.model.WeightUnit
 import nl.nielsnotsmurf.cleanui.theme.CleanColors
 import nl.nielsnotsmurf.cleanui.ui.UiLifter
 
+/** Light press feedback: the element springs to 96% while a finger is down. Pair with [clickable] on the same [source]. */
+@Composable
+fun Modifier.pressScale(source: MutableInteractionSource, enabled: Boolean = true): Modifier {
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (pressed && enabled) 0.96f else 1f,
+        spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+        label = "pressScale"
+    )
+    return graphicsLayer { scaleX = scale; scaleY = scale }
+}
+
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -98,17 +118,22 @@ fun LifterChip(lifter: UiLifter, selected: Boolean, onClick: () -> Unit) {
 @Composable
 fun CleanFilterChip(text: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
+    val source = remember { MutableInteractionSource() }
+    val fill by animateColorAsState(if (selected) CleanColors.Ink else Color.Transparent, label = "chipFill")
+    val edge by animateColorAsState(if (selected) CleanColors.Ink else CleanColors.Line, label = "chipEdge")
+    val label by animateColorAsState(if (selected) Color.White else CleanColors.Ink, label = "chipLabel")
     Box(
         modifier = Modifier
+            .pressScale(source)
             .clip(shape)
-            .background(if (selected) CleanColors.Ink else Color.Transparent)
-            .border(1.dp, if (selected) CleanColors.Ink else CleanColors.Line, shape)
-            .clickable(onClick = onClick)
+            .background(fill)
+            .border(1.dp, edge, shape)
+            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
             .heightIn(min = 40.dp)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, style = MaterialTheme.typography.labelMedium, color = if (selected) Color.White else CleanColors.Ink)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = label)
     }
 }
 
@@ -121,18 +146,23 @@ fun PrimaryButton(
     enabled: Boolean = true,
     loading: Boolean = false
 ) {
-    val bg = when {
-        !enabled -> CleanColors.Line
-        accent -> CleanColors.Accent
-        else -> CleanColors.Ink
-    }
+    val bg by animateColorAsState(
+        when {
+            !enabled -> CleanColors.Line
+            accent -> CleanColors.Accent
+            else -> CleanColors.Ink
+        },
+        label = "buttonFill"
+    )
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .pressScale(source, enabled && !loading)
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(bg)
-            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = source, indication = LocalIndication.current, enabled = enabled && !loading, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         if (loading) {
@@ -146,13 +176,15 @@ fun PrimaryButton(
 @Composable
 fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(16.dp)
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .pressScale(source)
             .heightIn(min = 52.dp)
             .clip(shape)
             .border(1.5.dp, CleanColors.Line, shape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -227,12 +259,14 @@ fun TrainerSearchHint(connection: TrainerConnection, waiting: Boolean, modifier:
 @Composable
 fun Tile(title: String, subtitle: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(18.dp)
+    val source = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
+            .pressScale(source)
             .heightIn(min = 96.dp)
             .clip(shape)
             .border(1.5.dp, CleanColors.Line, shape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
             .padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
