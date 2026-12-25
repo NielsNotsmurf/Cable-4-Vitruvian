@@ -8,7 +8,7 @@ on:
         description: "Build number (the run number of iOS TestFlight)"
         required: true
       submit:
-        description: "Submit for App Review (off: only fill in the draft)"
+        description: "Submit for App Review (off: fill in the draft and check it)"
         type: boolean
         default: false
 
