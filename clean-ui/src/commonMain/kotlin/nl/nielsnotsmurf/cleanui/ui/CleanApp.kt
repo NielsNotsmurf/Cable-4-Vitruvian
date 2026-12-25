@@ -186,7 +186,7 @@ fun CleanApp(
     CleanTheme {
         Surface(color = CleanColors.Background, modifier = Modifier.fillMaxSize()) {
             val a = account
-            Box(Modifier.fillMaxSize().edgeGlow(CleanColors.Glow).safeDrawingPadding().clickSounds()) {
+            Box(Modifier.fillMaxSize().then(if (Distribution.edgeGlow) Modifier.edgeGlow(CleanColors.Glow) else Modifier).safeDrawingPadding().clickSounds()) {
                 when {
                     // Storage not read yet: blank for a moment beats a flash of the wrong screen.
                     a == null -> Unit
