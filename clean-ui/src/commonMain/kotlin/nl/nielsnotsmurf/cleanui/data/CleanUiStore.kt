@@ -138,10 +138,10 @@ class CleanUiStore(
         kv.edit { it[DEFAULT_AMRAP] = on }
     }
 
-    val oldSchoolRampVariant: Flow<Int> = kv.data.map { (it[OLD_SCHOOL_RAMP_VARIANT] ?: if (it[FAST_OLD_SCHOOL_RAMP] == true) 1 else 0).coerceIn(0, 2) }
+    val oldSchoolRamp: Flow<Boolean> = kv.data.map { it[OLD_SCHOOL_RAMP] ?: false }
 
-    suspend fun setOldSchoolRampVariant(v: Int) {
-        kv.edit { it[OLD_SCHOOL_RAMP_VARIANT] = v.coerceIn(0, 2) }
+    suspend fun setOldSchoolRamp(on: Boolean) {
+        kv.edit { it[OLD_SCHOOL_RAMP] = on }
     }
 
     val oldSchoolEccentric: Flow<Int> = kv.data.map { (it[OLD_SCHOOL_ECCENTRIC] ?: 100).coerceIn(50, 150) }
@@ -266,8 +266,7 @@ class CleanUiStore(
         private val DEFAULT_SETS = Key<Int>("default_sets")
         private val WARMUP_REPS = Key<Int>("warmup_reps")
         private val DEFAULT_AMRAP = Key<Boolean>("default_amrap")
-        private val FAST_OLD_SCHOOL_RAMP = Key<Boolean>("fast_old_school_ramp")
-        private val OLD_SCHOOL_RAMP_VARIANT = Key<Int>("old_school_ramp_variant")
+        private val OLD_SCHOOL_RAMP = Key<Boolean>("old_school_ramp")
         private val OLD_SCHOOL_ECCENTRIC = Key<Int>("old_school_eccentric")
         private val DROP_SET_INDEX = Key<Int>("drop_set_index")
         private val DEFAULT_PERCENT = Key<Int>("default_percent")

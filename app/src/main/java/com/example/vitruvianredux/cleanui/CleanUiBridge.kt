@@ -497,10 +497,10 @@ class CleanUiBridge(
             p.toCleanSettings().copy(defaultSets = sets, defaultPercent = pct, warmupReps = warmup, defaultAmrap = amrap)
         },
         store.defaultRest
-    ) { s, rest -> currentRest = rest; s.copy(defaultRestSeconds = rest) }.combine(store.oldSchoolRampVariant) { s, v ->
-        currentRampVariant = v
-        TrainerProtocol.oldSchoolRampVariant = v
-        s.copy(oldSchoolRampVariant = v)
+    ) { s, rest -> currentRest = rest; s.copy(defaultRestSeconds = rest) }.combine(store.oldSchoolRamp) { s, v ->
+        currentRamp = v
+        TrainerProtocol.oldSchoolRamp = v
+        s.copy(oldSchoolRamp = v)
     }.combine(store.oldSchoolEccentric) { s, v ->
         currentEccentric = v
         TrainerProtocol.oldSchoolEccentricPercent = v
@@ -512,7 +512,7 @@ class CleanUiBridge(
     }
 
     private var currentRest = 90
-    private var currentRampVariant = 0
+    private var currentRamp = false
     private var currentEccentric = 100
     private var currentDropSet = 0
 
@@ -525,7 +525,7 @@ class CleanUiBridge(
         val old = vm.userPreferences.value.toCleanSettings().copy(
             defaultSets = currentSets, defaultPercent = currentPercent, warmupReps = currentWarmup,
             defaultAmrap = currentAmrap, defaultRestSeconds = currentRest,
-            oldSchoolRampVariant = currentRampVariant,
+            oldSchoolRamp = currentRamp,
             oldSchoolEccentricPercent = currentEccentric, dropSetIndex = currentDropSet
         )
         val new = transform(old)
@@ -546,10 +546,10 @@ class CleanUiBridge(
             currentAmrap = new.defaultAmrap
             scope.launch { store.setDefaultAmrap(currentAmrap) }
         }
-        if (new.oldSchoolRampVariant != old.oldSchoolRampVariant) {
-            currentRampVariant = new.oldSchoolRampVariant.coerceIn(0, 2)
-            TrainerProtocol.oldSchoolRampVariant = currentRampVariant
-            scope.launch { store.setOldSchoolRampVariant(currentRampVariant) }
+        if (new.oldSchoolRamp != old.oldSchoolRamp) {
+            currentRamp = new.oldSchoolRamp
+            TrainerProtocol.oldSchoolRamp = currentRamp
+            scope.launch { store.setOldSchoolRamp(currentRamp) }
         }
         if (new.oldSchoolEccentricPercent != old.oldSchoolEccentricPercent) {
             currentEccentric = new.oldSchoolEccentricPercent.coerceIn(50, 150)

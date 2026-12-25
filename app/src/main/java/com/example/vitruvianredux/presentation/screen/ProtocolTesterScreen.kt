@@ -12,6 +12,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.vitruvianredux.util.Group4Probe
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -46,6 +51,8 @@ fun ProtocolTesterScreen(
     val currentDevice by viewModel.currentDeviceName.collectAsState()
     val testMode by viewModel.testMode.collectAsState()
     val exerciseCycleResults by viewModel.exerciseCycleResults.collectAsState()
+    val group4Config by viewModel.group4Config.collectAsState()
+    val probeRuns by viewModel.probeRuns.collectAsState()
     val context = LocalContext.current
 
     Scaffold(
@@ -206,7 +213,28 @@ fun ProtocolTesterScreen(
             // State-dependent content
             when (val state = testState) {
                 is TestState.Idle -> {
-                    IdleContent(onStartTesting = { viewModel.startTesting() })
+                    if (testMode == TestMode.EXERCISE_CYCLE) {
+                        Group4Section(
+                            config = group4Config,
+                            runs = probeRuns,
+                            onStart = { cfg ->
+                                viewModel.setGroup4Config(cfg)
+                                viewModel.startTesting()
+                            },
+                            onShare = {
+                                val sendIntent = Intent().apply {
+                                    action = Intent.ACTION_SEND
+                                    putExtra(Intent.EXTRA_TEXT, viewModel.generateProbeReport())
+                                    type = "text/plain"
+                                }
+                                context.startActivity(Intent.createChooser(sendIntent, "Share group 4 experiment"))
+                            },
+                            onClear = { viewModel.clearProbeRuns() },
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        IdleContent(onStartTesting = { viewModel.startTesting() })
+                    }
                 }
 
                 is TestState.Scanning -> {
@@ -236,6 +264,7 @@ fun ProtocolTesterScreen(
                         phaseIndex = state.phaseIndex,
                         totalPhases = state.totalPhases,
                         elapsedWaitSeconds = state.elapsedWaitSeconds,
+                        totalWaitSeconds = state.totalWaitSeconds,
                         phaseResults = exerciseCycleResults,
                         onCancel = { viewModel.cancelTesting() }
                     )
@@ -438,6 +467,7 @@ private fun ExerciseCycleTestingContent(
     phaseIndex: Int,
     totalPhases: Int,
     elapsedWaitSeconds: Int,
+    totalWaitSeconds: Int,
     phaseResults: List<ExerciseCyclePhaseResult>,
     onCancel: () -> Unit
 ) {
@@ -487,7 +517,7 @@ private fun ExerciseCycleTestingContent(
                 if (currentPhase == com.example.vitruvianredux.util.ProtocolTester.ExerciseCyclePhase.WAIT) {
                     Spacer(modifier = Modifier.height(Spacing.medium))
                     Text(
-                        "${15 - elapsedWaitSeconds}s remaining",
+                        "${totalWaitSeconds - elapsedWaitSeconds}s remaining",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -936,8 +966,8 @@ private fun ExerciseCyclePhaseCard(result: ExerciseCyclePhaseResult) {
             // Show command hex if present
             result.commandSent?.let { cmd ->
                 Spacer(modifier = Modifier.height(4.dp))
-                val hexStr = cmd.take(16).joinToString(" ") { "%02X".format(it) }
-                val displayStr = if (cmd.size > 16) "$hexStr... (${cmd.size} bytes)" else hexStr
+                val hexStr = cmd.joinToString(" ") { "%02X".format(it) }
+                val displayStr = "(${cmd.size} bytes) $hexStr"
                 Text(
                     "Sent: $displayStr",
                     style = MaterialTheme.typography.labelSmall,
@@ -947,4 +977,146 @@ private fun ExerciseCyclePhaseCard(result: ExerciseCyclePhaseResult) {
             }
         }
     }
+}
+
+
+private fun parseGroup4(
+    lower: String, upper: String, kgPerSecond: String, weight: String, wait: String
+): Group4Probe.Config? {
+    val l = lower.trim().toIntOrNull() ?: return null
+    val u = upper.trim().toIntOrNull() ?: return null
+    val k = kgPerSecond.trim().replace(',', '.').toFloatOrNull() ?: return null
+    val w = weight.trim().replace(',', '.').toFloatOrNull() ?: return null
+    val t = wait.trim().toIntOrNull() ?: return null
+    return Group4Probe.Config(l, u, k, w, t).sanitized()
+}
+
+/** Group 4 experiment: Old School base, only bytes 0x48..0x4F change. Exercise Cycle only. */
+@Composable
+private fun Group4Section(
+    config: Group4Probe.Config,
+    runs: List<Group4Probe.Run>,
+    onStart: (Group4Probe.Config) -> Unit,
+    onShare: () -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var lower by remember { mutableStateOf(config.lower.toString()) }
+    var upper by remember { mutableStateOf(config.upper.toString()) }
+    var kgPerSecond by remember { mutableStateOf(config.kgPerSecond.toString()) }
+    var weight by remember { mutableStateOf(config.weightKg.toString()) }
+    var wait by remember { mutableStateOf(config.waitSeconds.toString()) }
+    val parsed = parseGroup4(lower, upper, kgPerSecond, weight, wait)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Spacing.small)
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(Spacing.medium)) {
+                Text("Group 4 experiment", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    "Old School program; only profile bytes 0x48-0x4F (lower, upper, kg/s) change. " +
+                        "What they do is unproven: run, move the handles for a few reps and compare the loads.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(Spacing.small))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Group4Probe.presets.forEach { (name, preset) ->
+                        AssistChip(
+                            onClick = {
+                                lower = preset.lower.toString()
+                                upper = preset.upper.toString()
+                                kgPerSecond = preset.kgPerSecond.toString()
+                            },
+                            label = { Text(name, style = MaterialTheme.typography.labelSmall) }
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Group4Field("Lower", lower, { lower = it }, Modifier.weight(1f))
+                    Group4Field("Upper", upper, { upper = it }, Modifier.weight(1f))
+                    Group4Field("kg/s", kgPerSecond, { kgPerSecond = it }, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Group4Field("kg per cable (${Group4Probe.MIN_WEIGHT_KG.toInt()}-${Group4Probe.MAX_WEIGHT_KG.toInt()})", weight, { weight = it }, Modifier.weight(1f))
+                    Group4Field("Seconds (${Group4Probe.MIN_WAIT_S}-${Group4Probe.MAX_WAIT_S})", wait, { wait = it }, Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.height(Spacing.small))
+                Text(
+                    "Safety: start with low weight (default 5 kg per cable). Keep clear of the cables, " +
+                        "be ready to let go, and stop at the first unexpected pull. Experimental and untested on hardware.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(modifier = Modifier.height(Spacing.small))
+                Button(
+                    onClick = { parsed?.let(onStart) },
+                    enabled = parsed != null,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        if (parsed != null) "Run ${parsed.label} at ${parsed.weightKg} kg" else "Check the values",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        if (runs.isNotEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(Spacing.medium)) {
+                    Text("Runs to compare (${runs.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    runs.forEach { r ->
+                        val peakA = r.samples.maxOfOrNull { it.loadA }
+                        val peakB = r.samples.maxOfOrNull { it.loadB }
+                        Text(
+                            "#${r.number}  ${r.config.label}  ${r.config.weightKg} kg  " +
+                                "${r.samples.size} samples  peak " +
+                                (if (peakA != null && peakB != null) "%.1f / %.1f kg".format(peakA, peakB) else "-") +
+                                (if (r.disconnected) "  DISCONNECTED" else ""),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(Spacing.small))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onShare, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Default.Share, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Share comparison")
+                        }
+                        OutlinedButton(onClick = onClear) { Text("Clear") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Group4Field(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+        modifier = modifier
+    )
 }
