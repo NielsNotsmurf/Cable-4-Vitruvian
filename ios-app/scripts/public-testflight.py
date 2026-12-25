@@ -11,6 +11,11 @@ from asc_contact import review_contact
 
 API = "https://api.appstoreconnect.apple.com/v1"
 GROUP = "Public"
+REPO = "https://github.com/NielsNotsmurf/Cable-4-Vitruvian"
+PRIVACY = "https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/"
+DESCRIPTION = ("Cable is a free, unofficial workout app for the Vitruvian V-Form and Trainer+. Load by % of your 1RM, train with up to "
+               "four people and see which muscles you trained. No trainer nearby? Use Simulate. "
+               "Not affiliated with Vitruvian. Feedback: " + REPO + "/issues")
 NOTES = ("Cable is an unofficial, free cable-trainer workout logger. A Bluetooth trainer is not needed to review it: "
          "open a workout and tap 'Simulate' to run a session without hardware. No account or login is required.")
 
@@ -50,10 +55,14 @@ def main():
     print("app", app, "build", build)
 
     # Beta app details (needed for external testing)
-    loc = call("GET", f"/apps/{app}/betaAppLocalizations")["data"]
-    if not loc:
-        call("POST", "/betaAppLocalizations", {"data": {"type": "betaAppLocalizations", "attributes": {
-            "locale": "en-US", "description": "Cable: free, unofficial workout logger for cable trainers."},
+    primary = call("GET", f"/apps/{app}")["data"]["attributes"].get("primaryLocale") or "en-US"
+    about = {"description": DESCRIPTION, "marketingUrl": REPO, "privacyPolicyUrl": PRIVACY}
+    locs = call("GET", f"/apps/{app}/betaAppLocalizations")["data"]
+    print(f"::notice::TestFlight info languages: {[l['attributes'].get('locale') for l in locs]}, primary {primary}")
+    for l in locs:
+        call("PATCH", f"/betaAppLocalizations/{l['id']}", {"data": {"type": "betaAppLocalizations", "id": l["id"], "attributes": about}})
+    if primary not in [l["attributes"].get("locale") for l in locs]:
+        call("POST", "/betaAppLocalizations", {"data": {"type": "betaAppLocalizations", "attributes": {"locale": primary, **about},
             "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
     # Apple needs a review contact.
     rev = call("GET", f"/apps/{app}/betaAppReviewDetail")["data"]
