@@ -25,7 +25,7 @@ Alles wat de app en de web-app nodig hebben voor Google Play, plus wat alleen ji
 4. **Data safety** (zie hieronder).
 5. **Health apps declaration**: *Fitness* (krachttraining) en *hartslag via Bluetooth-sensor*; geen Health Connect, geen medisch hulpmiddel.
 6. **Foreground service declaration**: type `connectedDevice`. Uitleg: "Houdt de Bluetooth-verbinding met de Vitruvian-trainer actief tijdens een workout terwijl het scherm uit is." Voeg een korte schermopname toe (workout starten, scherm uit, trainer blijft tellen).
-7. **Ads**: Nee, bevat geen advertenties.
+7. **Ads**: Ja. De Treck-melding op het trainscherm telt bij Google als advertentie voor een eigen app (keuze Niels, 25 dec: melding blijft staan).
 8. **Content rating** (IARC-vragenlijst): alles "Nee" → PEGI 3 / Everyone.
 9. **Target audience**: 18+ (of 16+). Niet voor kinderen.
 10. **News app**: Nee. **Government app**: Nee. **Financial features**: geen.
