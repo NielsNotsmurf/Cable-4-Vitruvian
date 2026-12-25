@@ -46,9 +46,17 @@ async function limited(env: Env, key: string, max: number, windowSec: number): P
 }
 
 async function sendCode(env: Env, email: string, code: string): Promise<void> {
-  // TODO: Cloudflare Email Service or Resend. Needs a sending domain (SPF/DKIM). Do not log the address.
+  // Resend. Needs RESEND_API_KEY secret and a sender on a verified domain (MAIL_FROM). Never log the address.
   if (!env.EMAIL_API_KEY) throw new Error("email not configured");
-  void email; void code;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.EMAIL_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: env.MAIL_FROM, to: [email], subject: `Your Cable code: ${code}`,
+      text: `Your Cable sign-in code is ${code}. It expires in 10 minutes. If you did not ask for it, ignore this email.`,
+    }),
+  });
+  if (!r.ok) throw new Error("email failed");
 }
 
 async function verifyTurnstile(env: Env, token: string | undefined, ip: string): Promise<boolean> {
