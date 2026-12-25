@@ -48,7 +48,9 @@ import nl.nielsnotsmurf.cleanui.logic.Progression
 import nl.nielsnotsmurf.cleanui.logic.Routine
 import nl.nielsnotsmurf.cleanui.logic.Routines
 import nl.nielsnotsmurf.cleanui.sound.clickSounds
+import nl.nielsnotsmurf.cleanui.logic.ExerciseSearch
 import nl.nielsnotsmurf.cleanui.ui.components.GhostButton
+import nl.nielsnotsmurf.cleanui.ui.components.InfoButton
 import nl.nielsnotsmurf.cleanui.model.ExerciseCard
 import nl.nielsnotsmurf.cleanui.theme.CleanColors
 import nl.nielsnotsmurf.cleanui.ui.components.CleanFilterChip
@@ -126,6 +128,12 @@ fun WorkoutPlanScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            InfoButton(
+                title = "How this workout works",
+                text = "Mode, sets, reps and % are the base for every exercise. Tap Edit on an exercise to give it its own.\n\n" +
+                    "Tap − or + next to a load to change it; a new % moves those loads too. Without a 1RM, the last load used is " +
+                    "taken. Rest between sets is in Settings." + if (routine != null) "\n\nChanges are saved in the routine." else ""
+            )
             if (routine != null) TextButton(onClick = { naming = true }) { Text("Rename", color = CleanColors.Accent) }
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -143,11 +151,6 @@ fun WorkoutPlanScreen(
                 CleanFilterChip("AMRAP", selected = workout.amrap, onClick = { onAmrap(!workout.amrap) })
             }
             if (workout.amrap) Text(AMRAP_HINT, style = MaterialTheme.typography.bodySmall, color = CleanColors.Muted)
-            Text(
-                "The base for every exercise. Tap Edit on an exercise to give it its own mode, sets or reps.",
-                style = MaterialTheme.typography.bodySmall,
-                color = CleanColors.Muted
-            )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Stepper("Sets", workout.sets.toString(), onMinus = { onSets(workout.sets - 1) }, onPlus = { onSets(workout.sets + 1) }, Modifier.weight(1f))
                 Stepper("Reps", workout.reps.toString(), onMinus = { onReps(workout.reps - 1) }, onPlus = { onReps(workout.reps + 1) }, Modifier.weight(1f))
@@ -163,12 +166,6 @@ fun WorkoutPlanScreen(
                     CleanFilterChip("$p%", selected = workout.percent == p, onClick = { onPercent(p) })
                 }
             }
-            Text(
-                "Rest between sets as set in Settings. Without a 1RM, the last load used is taken. Tap − or + next to a load to " +
-                    "change it; a new % moves those loads too." + if (routine != null) " Changes are saved in the routine." else "",
-                style = MaterialTheme.typography.bodySmall,
-                color = CleanColors.Muted
-            )
 
             if (WorkoutBuilder.orderByEquipment(workout.exercises) != workout.exercises) {
                 GhostButton("Group by equipment", onClick = onGroupByEquipment)
@@ -178,7 +175,7 @@ fun WorkoutPlanScreen(
                 val equipment = ex.equipment.ifBlank { "Other" }
                 if (!equipment.equals(lastEquipment, ignoreCase = true)) {
                     Spacer(Modifier.height(4.dp))
-                    SectionLabel(equipment)
+                    SectionLabel(ExerciseSearch.equipmentLabels(equipment))
                     lastEquipment = equipment
                 }
                 PlanRow(
@@ -233,7 +230,7 @@ private fun PlanRow(
             Column(Modifier.weight(1f)) {
                 Text(ex.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOf(ex.region, ex.muscleGroup).filter { it.isNotBlank() }.distinct().joinToString(" · "),
+                    listOf(ex.region, ExerciseSearch.muscleLabel(ex.muscleGroup)).filter { it.isNotBlank() }.distinct().joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = CleanColors.Muted,
                     maxLines = 1

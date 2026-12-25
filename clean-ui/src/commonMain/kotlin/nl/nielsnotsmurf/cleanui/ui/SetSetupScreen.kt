@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import nl.nielsnotsmurf.cleanui.logic.ExerciseSearch
 import nl.nielsnotsmurf.cleanui.logic.LoadCalculator
 import kotlin.math.roundToInt
 import nl.nielsnotsmurf.cleanui.model.EchoLevelChoice
@@ -120,7 +121,7 @@ fun SetSetupScreen(
                 Column(Modifier.weight(1f)) {
                     Text(setup.exercise.name, style = MaterialTheme.typography.headlineMedium, maxLines = 2)
                     Text(
-                        if (bodyweight) "Bodyweight · timed sets, no cable load" else setup.exercise.equipment,
+                        if (bodyweight) "Bodyweight · timed sets, no cable load" else ExerciseSearch.equipmentLabels(setup.exercise.equipment),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
