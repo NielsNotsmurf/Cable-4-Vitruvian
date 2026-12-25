@@ -38,7 +38,10 @@ fun main() {
         val gateway = WebTrainerGateway(library)
         val symbols = fetchBytes("fonts/symbols.ttf")
         // The iOS app follows the store rules: no external payment or donation links.
-        if (isNativeApp()) nl.nielsnotsmurf.cleanui.ui.Distribution.playStore = true
+        if (isNativeApp()) {
+            nl.nielsnotsmurf.cleanui.ui.Distribution.playStore = true
+            nl.nielsnotsmurf.cleanui.ui.Distribution.edgeGlow = false
+        }
         WebStats.opened()
         ComposeViewport {
             // Symbols the default web font lacks (→ ✓ ‹ ›) come from a small fallback font.

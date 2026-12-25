@@ -400,6 +400,9 @@ const val PRIVACY_URL = "https://nielsnotsmurf.github.io/Cable-4-Vitruvian/priva
 object Distribution {
     /** True in the Google Play build: no external payment or donation links. */
     var playStore: Boolean = false
+
+    /** False in the iOS app: its canvas stops at the safe area, where the glow would show as a hard frame. */
+    var edgeGlow: Boolean = true
 }
 
 /** GitHub Sponsors, for people who use GitHub. Shown in Settings on the app and the web. */
