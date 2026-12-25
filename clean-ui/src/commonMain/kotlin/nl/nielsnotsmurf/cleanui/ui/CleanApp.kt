@@ -42,6 +42,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import nl.nielsnotsmurf.cleanui.ui.components.pressScale
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,6 +72,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
@@ -356,7 +363,12 @@ private fun SignedInApp(
                 NavHost(
                     navController = nav,
                     startDestination = CleanRoutes.TRAIN,
-                    modifier = Modifier.weight(1f).widthIn(max = MAX_CONTENT_WIDTH)
+                    modifier = Modifier.weight(1f).widthIn(max = MAX_CONTENT_WIDTH),
+                    // Calm, short transitions: a soft fade with a small rise. Back is a plain fade.
+                    enterTransition = { fadeIn(tween(220, delayMillis = 40)) + slideInVertically(tween(260)) { it / 40 } },
+                    exitTransition = { fadeOut(tween(120)) },
+                    popEnterTransition = { fadeIn(tween(200)) },
+                    popExitTransition = { fadeOut(tween(140)) + slideOutVertically(tween(200)) { it / 40 } }
                 ) {
                     composable(CleanRoutes.TRAIN) {
                         TodayScreen(
@@ -798,9 +810,11 @@ private fun TabRail(currentRoute: String?, onSelect: (String) -> Unit) {
 /** The round Train button in the middle of the tab bar, raised a little above it. */
 @Composable
 private fun TrainButton(tab: Tab, selected: Boolean, modifier: Modifier, raised: Boolean = true, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
     Box(modifier.heightIn(min = 52.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier
+                .pressScale(source)
                 .offset(y = if (raised) (-12).dp else 0.dp)
                 .size(58.dp)
                 .shadow(
@@ -812,7 +826,7 @@ private fun TrainButton(tab: Tab, selected: Boolean, modifier: Modifier, raised:
                 .clip(CircleShape)
                 .background(if (selected) CleanColors.Accent else CleanColors.AccentSoft)
                 .border(4.dp, CleanColors.Background, CircleShape)
-                .clickable(role = Role.Tab, onClick = onClick),
+                .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
             Icon(
