@@ -16,6 +16,8 @@ PRIVACY = "https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/"
 DESCRIPTION = ("Cable is a free, unofficial workout app for the Vitruvian V-Form and Trainer+. Load by % of your 1RM, train with up to "
                "four people and see which muscles you trained. No trainer nearby? Use Simulate. "
                "Not affiliated with Vitruvian. Feedback: " + REPO + "/issues")
+WHATS_NEW = ("First public test. Please try: connecting your trainer over Bluetooth, a full set, and whether every button is "
+             "within reach on your iPhone or iPad. Without a trainer, use Simulate.")
 NOTES = ("Cable is an unofficial, free cable-trainer workout logger. A Bluetooth trainer is not needed to review it: "
          "open a workout and tap 'Simulate' to run a session without hardware. No account or login is required.")
 
@@ -58,6 +60,16 @@ def main():
     primary = call("GET", f"/apps/{app}")["data"]["attributes"].get("primaryLocale") or "en-US"
     about = {"description": DESCRIPTION, "marketingUrl": REPO, "privacyPolicyUrl": PRIVACY}
     locs = call("GET", f"/apps/{app}/betaAppLocalizations")["data"]
+    # Testers see the feedback address, so only reuse one that is already public to testers: here or in TRECK.
+    mail = next((l["attributes"]["feedbackEmail"] for l in locs if l["attributes"].get("feedbackEmail")), None)
+    if not mail:
+        for a in call("GET", "/apps?limit=200")["data"]:
+            if "treck" in a["attributes"]["name"].lower():
+                for l in call("GET", f"/apps/{a['id']}/betaAppLocalizations")["data"]:
+                    mail = mail or l["attributes"].get("feedbackEmail")
+    print(f"::notice::Tester feedback address found: {bool(mail)}")
+    if mail:
+        about["feedbackEmail"] = mail
     print(f"::notice::TestFlight info languages: {[l['attributes'].get('locale') for l in locs]}, primary {primary}")
     for l in locs:
         call("PATCH", f"/betaAppLocalizations/{l['id']}", {"data": {"type": "betaAppLocalizations", "id": l["id"], "attributes": about}})
@@ -81,6 +93,12 @@ def main():
             "name": GROUP, "isInternalGroup": False, "publicLinkEnabled": True, "publicLinkLimitEnabled": False,
             "feedbackEnabled": True}, "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
     call("POST", f"/betaGroups/{g['id']}/relationships/builds", {"data": [{"type": "builds", "id": build}]}, ok=(204, 409))
+    notes = call("GET", f"/builds/{build}/betaBuildLocalizations")["data"]
+    for n in notes:
+        call("PATCH", f"/betaBuildLocalizations/{n['id']}", {"data": {"type": "betaBuildLocalizations", "id": n["id"], "attributes": {"whatsNew": WHATS_NEW}}})
+    if not notes:
+        call("POST", "/betaBuildLocalizations", {"data": {"type": "betaBuildLocalizations", "attributes": {"locale": primary, "whatsNew": WHATS_NEW},
+            "relationships": {"build": {"data": {"type": "builds", "id": build}}}}})
     call("POST", "/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions", "relationships": {
         "build": {"data": {"type": "builds", "id": build}}}}}, ok=(409,))
     g = call("GET", f"/betaGroups/{g['id']}")["data"]["attributes"]
