@@ -246,6 +246,13 @@ class CleanUiStore(
         }
     }
 
+    /** True once the user dismissed the Treck promo notice on the Train screen. */
+    val treckPromoDismissed: Flow<Boolean> = kv.data.map { it[TRECK_PROMO_DISMISSED] ?: false }
+
+    suspend fun dismissTreckPromo() {
+        kv.edit { it[TRECK_PROMO_DISMISSED] = true }
+    }
+
     private fun prefixed(prefix: String): Flow<Map<String, String>> =
         kv.data.map { prefs ->
             prefs.mapNotNull { (name, value) ->
@@ -278,6 +285,7 @@ class CleanUiStore(
         private val DONATE_MONTH = Key<Int>("donate_month")
         private val DONATE_SNOOZE = Key<Long>("donate_snooze")
         private val DONATE_NO_EXTRA = Key<Boolean>("donate_no_extra")
+        private val TRECK_PROMO_DISMISSED = Key<Boolean>("treck_promo_dismissed")
         private const val PIN_PREFIX = "pin|"
         private const val TOUR_PREFIX = "tour|"
         private const val ORM_PREFIX = "orm|"
