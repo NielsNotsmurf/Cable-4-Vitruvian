@@ -1,0 +1,26 @@
+name: iOS App Store release
+
+# Manual: fills in the App Store listing (text, screenshots, age rating, review notes) and submits the newest TestFlight build for App Review.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install "pyjwt[crypto]"
+      - name: Enable the public link
+        run: python3 ios-app/scripts/app-store-release.py
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+          REVIEW_FIRST: ${{ secrets.REVIEW_FIRST }}
+          REVIEW_LAST: ${{ secrets.REVIEW_LAST }}
+          REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
