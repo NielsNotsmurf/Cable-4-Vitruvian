@@ -1,32 +1,17 @@
 # Store listing texts (Google Play and App Store)
 
-Style borrowed from Treck: one short promise first, then three proofs, plain words, "free" and "private" up front. Always keep "unofficial, not affiliated with Vitruvian". No Vitruvian logo or artwork in the icon or screenshots.
+Follows docs/cable-overdracht.md. Limits checked by length. No brand names in name, subtitle or keywords; "unofficial, not affiliated with Vitruvian" stays in the description.
 
-## Google Play
+| Field | Google Play | App Store |
+|---|---|---|
+| Name (30) | `Cable: Home Gym Workout Log` | `Cable Trainer: Workout Log` |
+| Short / subtitle (80 / 30) | `Pick a lift. Cable sets the load from your 1RM and tracks every rep, set by set.` | `Lift by 1RM, track every rep` |
+| Promotional text (170) | n/a | `Every weight starts from your 1RM. Pick an exercise, set the load and lift, alone or with up to four people. See which muscles you trained.` |
+| Keywords (100) | n/a | `gym,strength,weights,resistance,routine,muscle,bluetooth,fitness,sets,logbook,amrap,heart rate` |
+| Description | `fastlane/metadata/android/en-US/full_description.txt` | same text, sent by `ios-app/scripts/app-store-release.py` |
 
-- **Title (max 30):** `Cable: Home Gym Trainer App`
-- **Short (max 80):** `Free, unofficial Vitruvian V-Form & Trainer+ app. No subscription. Offline.`
-- **Full:** see `fastlane/metadata/android/en-US/full_description.txt` (same text for Play).
-- **Tags/category:** Health & Fitness. Tags: Strength training, Workout log, Fitness tracker, Gym.
+Category: Health & Fitness.
 
-## App Store
+## Images
 
-- **Name (max 30):** `Cable Trainer: Workout Log`
-- **Subtitle (max 30):** `Free app for V-Form & Trainer+`
-- **Promotional text (max 170, editable without review):** `Train your Vitruvian without a subscription. Load by % of 1RM, rotate up to 4 lifters, see your muscle map. Free, private, offline.`
-- **Keywords (max 100, no spaces after commas, do not repeat words from name/subtitle):**
-  `vitruvian,trainer+,v-form,1rm,strength,gym,cable,resistance,weights,routine,lifting,home gym,bluetooth,logbook`
-- **Description:** the Play full description without HTML. Start with the one-line promise, then the bullets.
-- **Review notes:** the trainer is not needed to review: use the Simulate button on the Train screen.
-
-## Screenshot captions (big text on top, 1 line, white background, red accent)
-
-1. `Train without a subscription` (Train home)
-2. `Load by % of your 1RM` (Set setup)
-3. `Up to 4 lifters, one session` (Live workout with lifter colours)
-4. `See what you trained` (Body map analytics)
-5. `Private. Offline. Free.` (Settings/backup)
-
-## Feature graphic (Play, 1024x500)
-
-White background, Cable mark left, headline `Free app for your Vitruvian` right, subline `No subscription. Offline. Open source.`, red accent line.
+Made by `node store/maak.cjs` (output in `store/out/en/`): iPhone 6.9", 6.5" and 6.3", iPad 13", Google Play phone and the feature graphic. The App Store set is copied to `ios-app/store/`. Order: promise, loads from 1RM, live set, muscle map, workout builder, training together.
