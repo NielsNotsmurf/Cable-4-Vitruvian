@@ -34,6 +34,17 @@ Alles wat de app en de web-app nodig hebben voor Google Play, plus wat alleen ji
 13. **Testen**: nieuwe persoonlijke accounts moeten eerst een *closed test* draaien met minstens 12 testers, 14 dagen aaneen, voordat Production aangevraagd kan worden.
 14. **Upload**: `.aab` uit de workflow naar de closed-test-track.
 
+## Automatisch uploaden
+
+Actions > "Google Play bundle" > Run workflow op branch `play-store`, en kies bij *upload* wat er naar Play moet: de build (interne test), de winkelvermelding (`play/store/`) of allebei. Productie gaat nooit automatisch.
+
+Eenmalig instellen, zonder sleutels of geheimen (de workflow logt in via GitHub zelf):
+
+1. Open https://shell.cloud.google.com met het Google-account van Play Console en plak:
+   `bash <(curl -fsSL https://raw.githubusercontent.com/NielsNotsmurf/Cable-4-Vitruvian/master/play/setup-google-cloud.sh)`
+2. Zet het getoonde projectnummer in `play/google-cloud.env` (niet geheim), op `master` en `play-store`.
+3. Play Console > Gebruikers en rechten > Nieuwe gebruikers uitnodigen: `cable-play-upload@cable-play-79429520.iam.gserviceaccount.com`, met voor de app Cable alleen *View app information (read-only)*, *Release apps to testing tracks* en *Manage store presence*.
+
 ## Data safety-antwoorden
 
 - *Verzamelt of deelt je app gebruikersgegevens?* **Nee.** Alles blijft op het apparaat (on-device verwerking telt niet als verzamelen).

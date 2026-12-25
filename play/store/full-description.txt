@@ -1,0 +1,33 @@
+Cable takes the guesswork out of cable training: every weight starts from your own 1RM. Pick an exercise, set the load, lift.
+
+For the Vitruvian V-Form and Trainer+, connected directly over Bluetooth. Unofficial, not affiliated with Vitruvian.
+
+LOADS FROM YOUR 1RM
+
+"Bench press, 3 sets of 10 at 60%." Cable works out the kilos for each lifter. Test your 1RM in the app or type in what you know.
+
+READ IT FROM THE FLOOR
+
+Reps and load are shown in big numbers while you pull. The rest timer starts by itself after a set.
+
+PICK THE MUSCLES, GET THE WORKOUT
+
+Choose your muscle groups and how many minutes you have. Cable puts together the exercises and keeps the same equipment together. Save your own routines too.
+
+SEE WHAT YOU TRAINED
+
+A muscle map shows reps, sets and volume, from this week to all time.
+
+TRAIN TOGETHER
+
+Up to four lifters in one session. Sets rotate, and everyone keeps their own loads, history and optional PIN.
+
+PRIVACY
+
+No account and no ads. Your workouts, profiles and heart rate stay on your device, and you can export them to one file.
+
+FREE
+
+Cable has no subscription and no in-app purchases. The source code is open (MIT).
+
+Cable is an independent community project. It is not made, endorsed or supported by Vitruvian. "Vitruvian", "V-Form" and "Trainer+" are trademarks of their owner and are only used to say which hardware the app works with.

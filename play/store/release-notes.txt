@@ -1,0 +1,3 @@
+- Calmer, sharper look with light animations
+- Clearer screens while you train
+- Small fixes
