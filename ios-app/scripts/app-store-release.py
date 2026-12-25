@@ -39,6 +39,26 @@ def raw(method, url, data=None, headers=None):
         return r.read()
 
 
+def reasons(text):
+    """Apple's error answer in short: code and detail of every error, nested ones too."""
+    out = []
+
+    def walk(x, where=""):
+        if isinstance(x, list):
+            for i in x:
+                walk(i, where)
+        elif isinstance(x, dict):
+            if "code" in x:
+                out.append(f"[{where}] {x['code']}: {x.get('detail')}")
+            for k, v in x.items():
+                walk(v, k if k.startswith("/v1/") else where)
+    try:
+        walk(json.loads(text))
+    except ValueError:
+        pass
+    return " | ".join(out) or text[:1500]
+
+
 def call(method, path, body=None, soft=False):
     url = path if path.startswith("http") else API + path
     try:
@@ -46,7 +66,7 @@ def call(method, path, body=None, soft=False):
                   {"Authorization": "Bearer " + token(), "Content-Type": "application/json"})
         return json.loads(out) if out else {}
     except urllib.error.HTTPError as e:
-        msg = f"{method} {path} -> {e.code}: {e.read().decode()[:1500]}"
+        msg = f"{method} {path} -> {e.code}: {reasons(e.read().decode())}"
         if not (soft and e.code == 404 and method == "GET"):
             note("warning" if soft else "error", msg)
         if soft:
