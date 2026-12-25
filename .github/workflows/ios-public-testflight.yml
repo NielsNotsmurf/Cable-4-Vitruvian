@@ -6,6 +6,10 @@ name: iOS public TestFlight link
 # REVIEW_* secrets are optional: without them the beta review contact saved in App Store Connect is used.
 on:
   workflow_dispatch:
+    inputs:
+      build:
+        description: "Build number (the run number of iOS TestFlight)"
+        required: true
 
 permissions:
   contents: read
@@ -20,6 +24,7 @@ jobs:
       - name: Enable the public link
         run: python3 ios-app/scripts/public-testflight.py
         env:
+          BUILD: ${{ inputs.build }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
