@@ -54,15 +54,20 @@ def main():
         call("POST", "/betaAppLocalizations", {"data": {"type": "betaAppLocalizations", "attributes": {
             "locale": "en-US", "description": "Cable: free, unofficial workout logger for cable trainers."},
             "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
-    # Reuse the beta review contact already saved in App Store Connect; only overwrite it when REVIEW_* are set.
+    # Apple needs a review contact: REVIEW_* when set, else the saved one, else the one on the App Store version.
     rev = call("GET", f"/apps/{app}/betaAppReviewDetail")["data"]
-    attrs = {"demoAccountRequired": False}
-    if not rev["attributes"].get("notes"):
-        attrs["notes"] = NOTES
+    store = {}
+    for v in call("GET", f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")["data"]:
+        d = call("GET", f"/appStoreVersions/{v['id']}/appStoreReviewDetail", ok=(404,)).get("data")
+        store = store or (d or {}).get("attributes", {})
+    attrs = {"demoAccountRequired": False, "notes": rev["attributes"].get("notes") or NOTES}
     for key, env in (("contactFirstName", "REVIEW_FIRST"), ("contactLastName", "REVIEW_LAST"),
                      ("contactEmail", "REVIEW_EMAIL"), ("contactPhone", "REVIEW_PHONE")):
-        if os.environ.get(env):
-            attrs[key] = os.environ[env]
+        attrs[key] = os.environ.get(env) or rev["attributes"].get(key) or store.get(key)
+    missing = [k for k, v in attrs.items() if v is None]
+    if missing:
+        print(f"::error::No review contact saved in App Store Connect, missing: {', '.join(missing)}")
+        sys.exit(1)
     call("PATCH", f"/betaAppReviewDetails/{rev['id']}", {"data": {"type": "betaAppReviewDetails", "id": rev["id"], "attributes": attrs}})
 
     groups = call("GET", f"/apps/{app}/betaGroups?limit=200")["data"]
