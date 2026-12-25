@@ -3,7 +3,7 @@ name: iOS public TestFlight link
 # Manual: after "iOS TestFlight" has uploaded a build, this creates the external group "Public",
 # turns on its public link, adds the newest build and submits it for Apple's beta review.
 # Run it on the play-store branch. Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (role Admin),
-# plus REVIEW_EMAIL, REVIEW_FIRST, REVIEW_LAST, REVIEW_PHONE (contact shown only to Apple's reviewers).
+# REVIEW_* secrets are optional: without them the beta review contact saved in App Store Connect is used.
 on:
   workflow_dispatch:
 

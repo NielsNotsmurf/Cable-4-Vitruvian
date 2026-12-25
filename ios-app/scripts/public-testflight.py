@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn on a public TestFlight link for Cable via the App Store Connect API.
 
-Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (key contents), BUNDLE_ID, REVIEW_EMAIL, REVIEW_FIRST, REVIEW_LAST, REVIEW_PHONE.
+Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (key contents), BUNDLE_ID; optional REVIEW_EMAIL/FIRST/LAST/PHONE (else the contact already in App Store Connect is kept).
 Steps: find app, newest processed build, external group "Public" with public link,
 add the build, fill beta review details, submit for beta review. Idempotent; prints the link.
 """
@@ -51,10 +51,15 @@ def main():
         call("POST", "/betaAppLocalizations", {"data": {"type": "betaAppLocalizations", "attributes": {
             "locale": "en-US", "description": "Cable: free, unofficial workout logger for cable trainers."},
             "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
+    # Reuse the beta review contact already saved in App Store Connect; only overwrite it when REVIEW_* are set.
     rev = call("GET", f"/apps/{app}/betaAppReviewDetail")["data"]
-    attrs = {"contactFirstName": os.environ["REVIEW_FIRST"], "contactLastName": os.environ["REVIEW_LAST"],
-             "contactEmail": os.environ["REVIEW_EMAIL"], "contactPhone": os.environ["REVIEW_PHONE"],
-             "demoAccountRequired": False, "notes": NOTES}
+    attrs = {"demoAccountRequired": False}
+    if not rev["attributes"].get("notes"):
+        attrs["notes"] = NOTES
+    for key, env in (("contactFirstName", "REVIEW_FIRST"), ("contactLastName", "REVIEW_LAST"),
+                     ("contactEmail", "REVIEW_EMAIL"), ("contactPhone", "REVIEW_PHONE")):
+        if os.environ.get(env):
+            attrs[key] = os.environ[env]
     call("PATCH", f"/betaAppReviewDetails/{rev['id']}", {"data": {"type": "betaAppReviewDetails", "id": rev["id"], "attributes": attrs}})
 
     groups = call("GET", f"/apps/{app}/betaGroups?limit=200")["data"]
