@@ -197,21 +197,27 @@ def main():
 
 def free_everywhere(app):
     """Price 0 and all countries, only when nothing was set yet."""
-    if not call("GET", f"/apps/{app}/appPriceSchedule", soft=True).get("data"):
+    # A schedule exists before any price does, so look at the prices themselves.
+    sched = call("GET", f"/apps/{app}/appPriceSchedule", soft=True).get("data")
+    if not (sched and call("GET", f"/appPriceSchedules/{sched['id']}/manualPrices", soft=True).get("data")):
         pts = call("GET", f"/apps/{app}/appPricePoints?filter[territory]=USA&limit=200")["data"]
         free = next(p for p in pts if float(p["attributes"]["customerPrice"]) == 0)
         call("POST", "/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {
             "app": {"data": {"type": "apps", "id": app}}, "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
             "manualPrices": {"data": [{"type": "appPrices", "id": "${free}"}]}}},
             "included": [{"type": "appPrices", "id": "${free}", "attributes": {"startDate": None},
-                          "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free["id"]}}}}]}, soft=True)
-    if not call("GET", f"/apps/{app}/appAvailabilityV2", soft=True).get("data"):
+                          "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free["id"]}}}}]})
+    av = call("GET", f"/apps/{app}/appAvailabilityV2", soft=True).get("data")
+    if av:
+        ts = call("GET", API.replace("/v1", "/v2") + f"/appAvailabilities/{av['id']}/territoryAvailabilities?limit=200", soft=True).get("data", [])
+        note("notice", f"Available in {sum(bool(t['attributes'].get('available')) for t in ts)} of {len(ts)} countries")
+    else:
         terr = [t["id"] for t in call("GET", "/territories?limit=200")["data"]]
         call("POST", API.replace("/v1", "/v2") + "/appAvailabilities", {"data": {"type": "appAvailabilities",
             "attributes": {"availableInNewTerritories": True}, "relationships": {"app": {"data": {"type": "apps", "id": app}},
             "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${%s}" % t} for t in terr]}}},
             "included": [{"type": "territoryAvailabilities", "id": "${%s}" % t, "attributes": {"available": True},
-                          "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in terr]}, soft=True)
+                          "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in terr]})
 
 
 main()
