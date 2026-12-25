@@ -7,6 +7,7 @@ add the build, fill beta review details, submit for beta review. Idempotent; pri
 """
 import json, os, sys, time, urllib.request, urllib.error
 import jwt  # PyJWT[crypto]
+from asc_contact import review_contact
 
 API = "https://api.appstoreconnect.apple.com/v1"
 GROUP = "Public"
@@ -54,20 +55,14 @@ def main():
         call("POST", "/betaAppLocalizations", {"data": {"type": "betaAppLocalizations", "attributes": {
             "locale": "en-US", "description": "Cable: free, unofficial workout logger for cable trainers."},
             "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
-    # Apple needs a review contact: REVIEW_* when set, else the saved one, else the one on the App Store version.
+    # Apple needs a review contact.
     rev = call("GET", f"/apps/{app}/betaAppReviewDetail")["data"]
-    store = {}
-    for v in call("GET", f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")["data"]:
-        d = call("GET", f"/appStoreVersions/{v['id']}/appStoreReviewDetail", ok=(404,)).get("data")
-        store = store or (d or {}).get("attributes", {})
-    attrs = {"demoAccountRequired": False, "notes": rev["attributes"].get("notes") or NOTES}
-    for key, env in (("contactFirstName", "REVIEW_FIRST"), ("contactLastName", "REVIEW_LAST"),
-                     ("contactEmail", "REVIEW_EMAIL"), ("contactPhone", "REVIEW_PHONE")):
-        attrs[key] = os.environ.get(env) or rev["attributes"].get(key) or store.get(key)
-    missing = [k for k, v in attrs.items() if v is None]
-    if missing:
-        print(f"::error::No review contact saved in App Store Connect, missing: {', '.join(missing)}")
+    contact, source = review_contact(lambda path: call("GET", path, ok=(403, 404)).get("data"), app)
+    if not contact:
+        print(f"::error::No complete review contact found (looked at this app and: {source})")
         sys.exit(1)
+    print(f"::notice::Review contact taken from: {source}")
+    attrs = {"demoAccountRequired": False, "notes": rev["attributes"].get("notes") or NOTES, **contact}
     call("PATCH", f"/betaAppReviewDetails/{rev['id']}", {"data": {"type": "betaAppReviewDetails", "id": rev["id"], "attributes": attrs}})
 
     groups = call("GET", f"/apps/{app}/betaGroups?limit=200")["data"]

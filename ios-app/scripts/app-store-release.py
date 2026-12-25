@@ -8,6 +8,7 @@ Idempotent. Exits non-zero when Apple refuses the submission. Results are also G
 """
 import glob, hashlib, json, os, sys, time, urllib.request, urllib.error
 import jwt  # PyJWT[crypto]
+from asc_contact import review_contact
 
 API = "https://api.appstoreconnect.apple.com/v1"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -166,14 +167,9 @@ def main():
     # App review details (reuse saved contact unless REVIEW_* given)
     rd = call("GET", f"/appStoreVersions/{vid}/appStoreReviewDetail", soft=True).get("data")
     ra = {"demoAccountRequired": False, "notes": NOTES}
-    # The version needs its own contact; take the one saved for TestFlight's beta review when it has none.
-    beta = call("GET", f"/apps/{app}/betaAppReviewDetail", soft=True).get("data") or {"attributes": {}}
-    for key, env in (("contactFirstName", "REVIEW_FIRST"), ("contactLastName", "REVIEW_LAST"),
-                     ("contactEmail", "REVIEW_EMAIL"), ("contactPhone", "REVIEW_PHONE")):
-        if os.environ.get(env):
-            ra[key] = os.environ[env]
-        elif not (rd and rd["attributes"].get(key)) and beta["attributes"].get(key):
-            ra[key] = beta["attributes"][key]
+    contact, source = review_contact(lambda path: call("GET", path, soft=True).get("data"), app)
+    ra.update(contact or {})
+    note("notice" if contact else "warning", f"Review contact from: {source}" if contact else f"No review contact found ({source})")
     if rd:
         call("PATCH", f"/appStoreReviewDetails/{rd['id']}", {"data": {"type": "appStoreReviewDetails", "id": rd["id"], "attributes": ra}}, soft=True)
     else:
