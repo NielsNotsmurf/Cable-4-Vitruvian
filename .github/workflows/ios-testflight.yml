@@ -67,6 +67,8 @@ jobs:
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      # Not signed here: that asked Apple for a new development certificate on every runner, and failed once a
+      # runner had the same name as an earlier one. The next step signs with the App Store certificate.
       - name: Archive
         working-directory: ios-app/ios/App
         run: |
@@ -76,11 +78,7 @@ jobs:
             -project App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Cable.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8" \
-            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
-            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" \
-            DEVELOPMENT_TEAM=JN8CP6LD6D CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM=JN8CP6LD6D CODE_SIGN_STYLE=Automatic CODE_SIGNING_ALLOWED=NO \
             IPHONEOS_DEPLOYMENT_TARGET=18.2 \
             MARKETING_VERSION=1.0.0 CURRENT_PROJECT_VERSION="$BUILD" \
             | tail -40
