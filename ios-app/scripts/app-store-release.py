@@ -39,6 +39,26 @@ def raw(method, url, data=None, headers=None):
         return r.read()
 
 
+def reasons(text):
+    """Apple's error answer in short: code and detail of every error, nested ones too."""
+    out = []
+
+    def walk(x, where=""):
+        if isinstance(x, list):
+            for i in x:
+                walk(i, where)
+        elif isinstance(x, dict):
+            if "code" in x:
+                out.append(f"[{where}] {x['code']}: {x.get('detail')}")
+            for k, v in x.items():
+                walk(v, k if k.startswith("/v1/") else where)
+    try:
+        walk(json.loads(text))
+    except ValueError:
+        pass
+    return " | ".join(out) or text[:1500]
+
+
 def call(method, path, body=None, soft=False):
     url = path if path.startswith("http") else API + path
     try:
@@ -46,7 +66,7 @@ def call(method, path, body=None, soft=False):
                   {"Authorization": "Bearer " + token(), "Content-Type": "application/json"})
         return json.loads(out) if out else {}
     except urllib.error.HTTPError as e:
-        msg = f"{method} {path} -> {e.code}: {e.read().decode()[:1500]}"
+        msg = f"{method} {path} -> {e.code}: {reasons(e.read().decode())}"
         if not (soft and e.code == 404 and method == "GET"):
             note("warning" if soft else "error", msg)
         if soft:
@@ -177,21 +197,27 @@ def main():
 
 def free_everywhere(app):
     """Price 0 and all countries, only when nothing was set yet."""
-    if not call("GET", f"/apps/{app}/appPriceSchedule", soft=True).get("data"):
+    # A schedule exists before any price does, so look at the prices themselves.
+    sched = call("GET", f"/apps/{app}/appPriceSchedule", soft=True).get("data")
+    if not (sched and call("GET", f"/appPriceSchedules/{sched['id']}/manualPrices", soft=True).get("data")):
         pts = call("GET", f"/apps/{app}/appPricePoints?filter[territory]=USA&limit=200")["data"]
         free = next(p for p in pts if float(p["attributes"]["customerPrice"]) == 0)
         call("POST", "/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {
             "app": {"data": {"type": "apps", "id": app}}, "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
             "manualPrices": {"data": [{"type": "appPrices", "id": "${free}"}]}}},
             "included": [{"type": "appPrices", "id": "${free}", "attributes": {"startDate": None},
-                          "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free["id"]}}}}]}, soft=True)
-    if not call("GET", f"/apps/{app}/appAvailabilityV2", soft=True).get("data"):
+                          "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free["id"]}}}}]})
+    av = call("GET", f"/apps/{app}/appAvailabilityV2", soft=True).get("data")
+    if av:
+        ts = call("GET", API.replace("/v1", "/v2") + f"/appAvailabilities/{av['id']}/territoryAvailabilities?limit=200", soft=True).get("data", [])
+        note("notice", f"Available in {sum(bool(t['attributes'].get('available')) for t in ts)} of {len(ts)} countries")
+    else:
         terr = [t["id"] for t in call("GET", "/territories?limit=200")["data"]]
         call("POST", API.replace("/v1", "/v2") + "/appAvailabilities", {"data": {"type": "appAvailabilities",
             "attributes": {"availableInNewTerritories": True}, "relationships": {"app": {"data": {"type": "apps", "id": app}},
             "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${%s}" % t} for t in terr]}}},
             "included": [{"type": "territoryAvailabilities", "id": "${%s}" % t, "attributes": {"available": True},
-                          "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in terr]}, soft=True)
+                          "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in terr]})
 
 
 main()
