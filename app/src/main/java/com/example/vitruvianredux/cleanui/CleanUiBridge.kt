@@ -37,6 +37,8 @@ import nl.nielsnotsmurf.cleanui.logic.ExerciseSearch
 import nl.nielsnotsmurf.cleanui.logic.LoadCalculator
 import nl.nielsnotsmurf.cleanui.logic.OneRepMaxTest
 import nl.nielsnotsmurf.cleanui.logic.DropSet
+import nl.nielsnotsmurf.cleanui.sync.SyncChanges
+import nl.nielsnotsmurf.cleanui.sync.SyncSnapshot
 import nl.nielsnotsmurf.cleanui.model.EchoLevelChoice
 import nl.nielsnotsmurf.cleanui.model.ExerciseCard
 import nl.nielsnotsmurf.cleanui.model.LastPlan
@@ -486,6 +488,18 @@ class CleanUiBridge(
     override suspend fun exportData(): String = vm.exportDataJson()
 
     override suspend fun importData(data: String): Boolean = vm.importDataJson(data)
+
+    override suspend fun syncSnapshot(): SyncSnapshot = vm.syncSnapshot()
+
+    override suspend fun applySync(changes: SyncChanges) {
+        // Take deleted people out of the rotation first, as deleteLifter does.
+        val participants = vm.workoutParticipants.value.map { it.id }
+        if (participants.any { it in changes.deletedProfiles }) {
+            val rest = participants - changes.deletedProfiles.toSet()
+            setActiveLifters(rest.ifEmpty { vm.profiles.value.map { it.id }.filter { it !in changes.deletedProfiles }.take(1) })
+        }
+        vm.applySync(changes)
+    }
 
     override val settings: Flow<CleanSettings> = combine(
         combine(vm.userPreferences, store.defaultSets, store.defaultPercent, store.warmupReps, store.defaultAmrap) { p, sets, pct, warmup, amrap ->

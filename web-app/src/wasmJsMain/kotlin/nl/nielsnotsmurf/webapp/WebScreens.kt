@@ -79,7 +79,7 @@ fun WebIntro(onDone: () -> Unit) {
             InstallGuide()
             SectionLabel("Your data", Modifier.padding(top = 8.dp))
             Text(
-                "Everything stays in this browser on this device; nothing is sent anywhere. Browsers can clear " +
+                "Everything stays in this browser on this device, unless you sign in to sync. Browsers can clear " +
                     "site data, so export your data now and then: Settings, Export and import.",
                 style = MaterialTheme.typography.bodyMedium
             )

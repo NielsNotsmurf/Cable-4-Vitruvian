@@ -45,7 +45,7 @@
 | | |
 |---|---|
 | **€35 once, not €35 a month** | One payment to use Cable, versus €35 a month for the official app. No ads, no tracking. MIT licensed. |
-| **Offline first** | Everything stays on your phone. Back up to a single JSON file. |
+| **Offline first** | Everything stays on your device, unless you sign in to sync. Back up to a single JSON file. |
 | **Train together** | Up to 4 lifters per session, sets rotate, each with their own 1RM and PIN. |
 | **Smart loading** | Loads as a % of your 1RM, with estimated 1RMs for 362 exercises. |
 | **Always up to date** | Google Play updates Cable for you. Prefer GitHub releases? Obtainium does the same. |
@@ -97,6 +97,7 @@ clickable web version with a simulated trainer and example lifters. Nothing to i
 | Donation request | Once a month a short card compares the official app (€35 a month) with Cable and asks for a donation. Later asks again in a week; Don't show again leaves only the monthly one. |
 | Old School resistance ramp (experimental) | Settings toggle (off by default): Old School with Eccentric Only's slow-drop setting (profile group 4 `-100/-50/20.0` instead of `-260/-110/0.0`). Untested on hardware, so start with a low weight and tell us what you feel. |
 | Old School eccentric load and drop sets (experimental) | Settings: eccentric 100–150 % (scales the eccentric profile value, a guess, untested) and a drop amount: after a failed rep and a rest at the bottom the load drops by that amount and the set carries on (max 5 drops, reps add up). Untested on hardware. |
+| Sync between devices | Settings → Sync between devices. Sign in with a code by e-mail and your profiles, workouts, 1RMs and routines are the same on every phone, tablet and browser. Free and optional; works offline and catches up later. PINs and settings stay on the device. Sign out or delete the account on the same screen. |
 | Export and import | Settings → Export and import saves your profiles, workouts, routines, 1RMs and settings to one file you pick, and loads it again, on Android and the web alike. |
 
 **App**
@@ -111,7 +112,7 @@ clickable web version with a simulated trainer and example lifters. Nothing to i
 
 ## Install
 
-Pick your store. Cable is the same app everywhere, and your data stays on your device.
+Pick your store. Cable is the same app everywhere, and your data stays on your device unless you choose to sync.
 
 | | Platform | Status |
 |---|---|---|
@@ -231,6 +232,8 @@ no imports from `:app`).
 
 ## Changelog
 
+- **2.1:** Sync between devices (app and web): sign in with a code by e-mail and use the same profiles, workouts, 1RMs and
+  routines everywhere. Free and optional; delete the account in the app or [on the web](https://nielsnotsmurf.github.io/Cable-4-Vitruvian/delete-account/).
 - **2026-12-25:** Calmer screens (app and web): explanations moved behind an (i), clearer grey text, bigger buttons and chips, readable equipment names.
 - **2026-12-25:** Smoother feel (app and web): buttons and chips spring on touch, screens fade in softly. Sharper store texts.
 - **2026-12-02:** Cable is available on Google Play. The rest timer now keeps running when you switch to another app.

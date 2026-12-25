@@ -88,6 +88,8 @@ import nl.nielsnotsmurf.cleanui.model.ExerciseGuide
 import nl.nielsnotsmurf.cleanui.data.CleanUiStore
 import nl.nielsnotsmurf.cleanui.data.rememberCleanUiStore
 import nl.nielsnotsmurf.cleanui.gateway.TrainerGateway
+import nl.nielsnotsmurf.cleanui.sync.CloudSync
+import nl.nielsnotsmurf.cleanui.sync.rememberCloudSync
 import nl.nielsnotsmurf.cleanui.theme.CleanColors
 import nl.nielsnotsmurf.cleanui.theme.CleanTheme
 import nl.nielsnotsmurf.cleanui.ui.components.cables
@@ -116,6 +118,7 @@ object CleanRoutes {
     const val HISTORY = "clean_history"
     const val SETTINGS = "clean_settings"
     const val DATA = "clean_data"
+    const val SYNC = "clean_sync"
     const val ANALYTICS = "clean_analytics"
     const val SETUP = "clean_setup"
     const val ONE_REP_MAX_TEST = "clean_1rm_test"
@@ -171,6 +174,8 @@ fun CleanApp(
     val state by vm.state.collectAsStateWithLifecycle()
     val account by vm.account.collectAsStateWithLifecycle()
     val tour = remember { TourController() }
+    val cloud = rememberCloudSync(store, gateway)
+    LaunchedEffect(cloud) { cloud.run() }
     // Heart rate pairing for one lifter, opened from Profiles, Settings or onboarding.
     var heartRateFor by rememberSaveable { mutableStateOf<String?>(null) }
     // A PIN to type before something happens to a protected profile.
@@ -223,6 +228,7 @@ fun CleanApp(
                             justLiftContent = justLiftContent,
                             classicContent = classicContent,
                             store = store,
+                            cloud = cloud,
                             dataExtras = dataExtras
                         )
                     }
@@ -268,8 +274,10 @@ private fun SignedInApp(
     justLiftContent: @Composable (NavController) -> Unit,
     classicContent: @Composable (ClassicScreen, NavController) -> Unit,
     store: CleanUiStore,
+    cloud: CloudSync,
     dataExtras: (@Composable () -> Unit)?
 ) {
+    val sync by cloud.status.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val setup by vm.setup.collectAsStateWithLifecycle()
     val test by vm.test.collectAsStateWithLifecycle()
@@ -440,6 +448,8 @@ private fun SignedInApp(
                             onStartTour = tour::start,
                             onPairHeartRate = onHeartRate,
                             onData = { nav.navigate(CleanRoutes.DATA) },
+                            sync = sync,
+                            onSync = { nav.navigate(CleanRoutes.SYNC) },
                             onConnectionLogs = { nav.navigate(ClassicScreen.CONNECTION_LOGS.route) },
                             onProtocolTester = { nav.navigate(ClassicScreen.PROTOCOL_TESTER.route) },
                             onSwitchToClassic = vm::switchToClassic,
@@ -451,7 +461,13 @@ private fun SignedInApp(
                     composable(CleanRoutes.DATA) {
                         Column(Modifier.fillMaxSize()) {
                             ScreenTitle("Your data", onBack = { nav.popBackStack() })
-                            Box(Modifier.weight(1f)) { DataScreen(gateway = gateway, store = store, extras = dataExtras) }
+                            Box(Modifier.weight(1f)) { DataScreen(gateway = gateway, store = store, synced = sync.email != null, extras = dataExtras) }
+                        }
+                    }
+                    composable(CleanRoutes.SYNC) {
+                        Column(Modifier.fillMaxSize()) {
+                            ScreenTitle("Sync between devices", onBack = { nav.popBackStack() })
+                            Box(Modifier.weight(1f)) { CloudSyncScreen(cloud) }
                         }
                     }
                     composable(CleanRoutes.PROFILES) {

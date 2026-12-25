@@ -41,6 +41,10 @@ import nl.nielsnotsmurf.cleanui.model.TrainerConnection
 import nl.nielsnotsmurf.cleanui.model.TrainingMode
 import nl.nielsnotsmurf.cleanui.model.WeightUnit
 import nl.nielsnotsmurf.cleanui.platform.nowMillis
+import nl.nielsnotsmurf.cleanui.sync.SyncChanges
+import nl.nielsnotsmurf.cleanui.sync.SyncProfile
+import nl.nielsnotsmurf.cleanui.sync.SyncSnapshot
+import nl.nielsnotsmurf.cleanui.sync.SyncWorkout
 import nl.nielsnotsmurf.cleanui.trainer.TrainerProtocol
 import kotlin.math.PI
 import kotlin.math.abs
@@ -207,6 +211,29 @@ class WebTrainerGateway(private val library: ExerciseLibrary) : TrainerGateway {
             )
         }
         return true
+    }
+
+    // Cloud sync
+
+    override suspend fun syncSnapshot(): SyncSnapshot = data.value.let { d ->
+        SyncSnapshot(
+            profiles = d.lifters.map { SyncProfile(it.id, it.name, it.color) },
+            workouts = d.history.map {
+                SyncWorkout(it.id, it.lifterId, it.exerciseId, it.exerciseName, it.timestamp, it.mode, it.sets, it.reps, it.topKg, it.durationMs, it.groupId, it.avgHr, it.maxHr)
+            }
+        )
+    }
+
+    override suspend fun applySync(changes: SyncChanges) = update { d ->
+        val profiles = changes.profiles.associate { it.id to SavedLifter(it.id, it.name, it.colorArgb) }
+        val here = d.lifters.map { it.id }.toSet()
+        val all = d.lifters.map { profiles[it.id] ?: it } + profiles.values.filter { it.id !in here }
+        val lifters = all.filter { it.id !in changes.deletedProfiles }.ifEmpty { all.take(1) }
+        val gone = changes.deletedWorkouts.toSet() + changes.workouts.map { it.id }
+        val workouts = changes.workouts.map {
+            SavedHistory(it.id, it.lifterId, it.exerciseId, it.exerciseName, it.timestamp, it.mode, it.sets, it.reps, it.topKg, it.durationMs, it.groupId, it.avgHeartRate, it.maxHeartRate)
+        }
+        d.copy(lifters = lifters, history = (d.history.filter { it.id !in gone } + workouts).sortedByDescending { it.timestamp })
     }
 
     // Heart rate: one strap per lifter, connected for this browser session.
@@ -771,9 +798,11 @@ private data class SavedLifter(val id: String, val name: String, val color: Int)
 private data class SavedHistory(
     val id: String, val lifterId: String, val exerciseId: String, val exerciseName: String,
     val timestamp: Long, val mode: String, val sets: Int, val reps: Int, val topKg: Float?,
-    val durationMs: Long, val groupId: String
+    val durationMs: Long, val groupId: String,
+    // Only on workouts synced from the Android app; the web doesn't record heart rate with a set.
+    val avgHr: Int? = null, val maxHr: Int? = null
 ) {
-    fun toEntry() = HistoryEntry(id, lifterId, exerciseName, timestamp, mode, sets, reps, topKg, durationMs, groupId = groupId, exerciseId = exerciseId)
+    fun toEntry() = HistoryEntry(id, lifterId, exerciseName, timestamp, mode, sets, reps, topKg, durationMs, avgHr, maxHr, groupId = groupId, exerciseId = exerciseId)
 }
 
 @Serializable

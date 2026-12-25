@@ -78,6 +78,7 @@ Android status:
 | LED colour scheme | Settings | Settings → LED colour (remembered, and the app takes on the colour) | Clean |
 | App accent, centre Train button and a faint edge glow in the LED colour (orange until one is picked) | — (new) | Everywhere | Clean |
 | Theme light / dark / system | Settings | Settings → Theme | Not yet (Clean is light only) |
+| Sync between devices (sign in by e-mail code, status, sign out, delete account) | none | Settings → Data → Sync between devices | Clean (new; app and web, `sync-backend/`) |
 | Export and import (profiles, workouts, routines, 1RMs, settings; delete all workouts) | Settings | Settings → Data → Export and import | Clean (the classic "More settings" screen is gone) |
 | Connection logs (search, level filter, export) | Connection logs | Settings → Advanced → Connection logs | Hosted (Settings → Advanced) |
 | Protocol tester | Developer screen | Settings → Advanced → Protocol tester | Hosted (Settings → Advanced) |
