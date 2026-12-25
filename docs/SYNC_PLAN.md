@@ -26,3 +26,6 @@ Decision (2026-12-25): the first App Store / Play release ships WITHOUT sync, so
 
 ## API (sync-backend/src/index.ts)
 `POST /auth/request`, `POST /auth/verify`, `POST /auth/logout`, `DELETE /account`, `POST /sync/push`, `GET /sync/pull?since=`.
+
+## Status (2026-12-25)
+Niels chose a separate Cable backend (not Treck). Deployed (not used by any app yet): Worker `cable-sync` at https://cable-sync.nielsscholtes91.workers.dev, D1 `cable-sync`, KV `cable-sync-codes`. Sending mail is NOT live yet: set secret `EMAIL_API_KEY` (Resend) on the Worker and verify the sender domain in `MAIL_FROM` (currently `noreply@nielsscholtes.nl`, may need changing). Turnstile is off until `TURNSTILE_SECRET` is set. Do not paste secrets in chat; use the Cloudflare dashboard (Workers > cable-sync > Settings > Variables and Secrets).

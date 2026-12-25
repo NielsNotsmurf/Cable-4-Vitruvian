@@ -5,8 +5,8 @@
   "name": "cable-sync",
   "main": "src/index.ts",
   "compatibility_date": "2025-01-01",
-  "d1_databases": [{ "binding": "DB", "database_name": "cable-sync", "database_id": "TODO" }],
-  "kv_namespaces": [{ "binding": "CODES", "id": "TODO" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "cable-sync", "database_id": "c9f5b6e0-16aa-4b33-8972-8dfaffaee3a2" }],
+  "kv_namespaces": [{ "binding": "CODES", "id": "1dba5974852349e0a376848366f9a3dd" }],
   "vars": {
     "ALLOWED_ORIGINS": "https://nielsnotsmurf.github.io,capacitor://localhost,https://localhost",
     "MAIL_FROM": "Cable <noreply@TODO-domain>"
