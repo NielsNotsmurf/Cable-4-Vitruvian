@@ -7,9 +7,17 @@ add the build, fill beta review details, submit for beta review. Idempotent; pri
 """
 import json, os, sys, time, urllib.request, urllib.error
 import jwt  # PyJWT[crypto]
+from asc_contact import review_contact
 
 API = "https://api.appstoreconnect.apple.com/v1"
 GROUP = "Public"
+REPO = "https://github.com/NielsNotsmurf/Cable-4-Vitruvian"
+PRIVACY = "https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/"
+DESCRIPTION = ("Cable is a free, unofficial workout app for the Vitruvian V-Form and Trainer+. Load by % of your 1RM, train with up to "
+               "four people and see which muscles you trained. No trainer nearby? Use Simulate. "
+               "Not affiliated with Vitruvian. Feedback: " + REPO + "/issues")
+WHATS_NEW = ("First public test. Please try: connecting your trainer over Bluetooth, a full set, and whether every button is "
+             "within reach on your iPhone or iPad. Without a trainer, use Simulate.")
 NOTES = ("Cable is an unofficial, free cable-trainer workout logger. A Bluetooth trainer is not needed to review it: "
          "open a workout and tap 'Simulate' to run a session without hardware. No account or login is required.")
 
@@ -49,25 +57,33 @@ def main():
     print("app", app, "build", build)
 
     # Beta app details (needed for external testing)
-    loc = call("GET", f"/apps/{app}/betaAppLocalizations")["data"]
-    if not loc:
-        call("POST", "/betaAppLocalizations", {"data": {"type": "betaAppLocalizations", "attributes": {
-            "locale": "en-US", "description": "Cable: free, unofficial workout logger for cable trainers."},
+    primary = call("GET", f"/apps/{app}")["data"]["attributes"].get("primaryLocale") or "en-US"
+    about = {"description": DESCRIPTION, "marketingUrl": REPO, "privacyPolicyUrl": PRIVACY}
+    locs = call("GET", f"/apps/{app}/betaAppLocalizations")["data"]
+    # Testers see the feedback address, so only reuse one that is already public to testers: here or in TRECK.
+    mail = next((l["attributes"]["feedbackEmail"] for l in locs if l["attributes"].get("feedbackEmail")), None)
+    if not mail:
+        for a in call("GET", "/apps?limit=200")["data"]:
+            if "treck" in a["attributes"]["name"].lower():
+                for l in call("GET", f"/apps/{a['id']}/betaAppLocalizations")["data"]:
+                    mail = mail or l["attributes"].get("feedbackEmail")
+    print(f"::notice::Tester feedback address found: {bool(mail)}")
+    if mail:
+        about["feedbackEmail"] = mail
+    print(f"::notice::TestFlight info languages: {[l['attributes'].get('locale') for l in locs]}, primary {primary}")
+    for l in locs:
+        call("PATCH", f"/betaAppLocalizations/{l['id']}", {"data": {"type": "betaAppLocalizations", "id": l["id"], "attributes": about}})
+    if primary not in [l["attributes"].get("locale") for l in locs]:
+        call("POST", "/betaAppLocalizations", {"data": {"type": "betaAppLocalizations", "attributes": {"locale": primary, **about},
             "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
-    # Apple needs a review contact: REVIEW_* when set, else the saved one, else the one on the App Store version.
+    # Apple needs a review contact.
     rev = call("GET", f"/apps/{app}/betaAppReviewDetail")["data"]
-    store = {}
-    for v in call("GET", f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")["data"]:
-        d = call("GET", f"/appStoreVersions/{v['id']}/appStoreReviewDetail", ok=(404,)).get("data")
-        store = store or (d or {}).get("attributes", {})
-    attrs = {"demoAccountRequired": False, "notes": rev["attributes"].get("notes") or NOTES}
-    for key, env in (("contactFirstName", "REVIEW_FIRST"), ("contactLastName", "REVIEW_LAST"),
-                     ("contactEmail", "REVIEW_EMAIL"), ("contactPhone", "REVIEW_PHONE")):
-        attrs[key] = os.environ.get(env) or rev["attributes"].get(key) or store.get(key)
-    missing = [k for k, v in attrs.items() if v is None]
-    if missing:
-        print(f"::error::No review contact saved in App Store Connect, missing: {', '.join(missing)}")
+    contact, source = review_contact(lambda path: call("GET", path, ok=(403, 404)).get("data"), app)
+    if not contact:
+        print(f"::error::No complete review contact found (looked at this app and: {source})")
         sys.exit(1)
+    print(f"::notice::Review contact taken from: {source}")
+    attrs = {"demoAccountRequired": False, "notes": rev["attributes"].get("notes") or NOTES, **contact}
     call("PATCH", f"/betaAppReviewDetails/{rev['id']}", {"data": {"type": "betaAppReviewDetails", "id": rev["id"], "attributes": attrs}})
 
     groups = call("GET", f"/apps/{app}/betaGroups?limit=200")["data"]
@@ -77,6 +93,12 @@ def main():
             "name": GROUP, "isInternalGroup": False, "publicLinkEnabled": True, "publicLinkLimitEnabled": False,
             "feedbackEnabled": True}, "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
     call("POST", f"/betaGroups/{g['id']}/relationships/builds", {"data": [{"type": "builds", "id": build}]}, ok=(204, 409))
+    notes = call("GET", f"/builds/{build}/betaBuildLocalizations")["data"]
+    for n in notes:
+        call("PATCH", f"/betaBuildLocalizations/{n['id']}", {"data": {"type": "betaBuildLocalizations", "id": n["id"], "attributes": {"whatsNew": WHATS_NEW}}})
+    if not notes:
+        call("POST", "/betaBuildLocalizations", {"data": {"type": "betaBuildLocalizations", "attributes": {"locale": primary, "whatsNew": WHATS_NEW},
+            "relationships": {"build": {"data": {"type": "builds", "id": build}}}}})
     call("POST", "/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions", "relationships": {
         "build": {"data": {"type": "builds", "id": build}}}}}, ok=(409,))
     g = call("GET", f"/betaGroups/{g['id']}")["data"]["attributes"]
