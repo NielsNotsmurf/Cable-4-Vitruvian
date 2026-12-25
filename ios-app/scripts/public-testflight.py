@@ -30,7 +30,8 @@ def call(method, path, body=None, ok=(200, 201, 204)):
             raw = r.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        print(f"{method} {path} -> {e.code}: {e.read().decode()[:600]}", file=sys.stderr)
+        msg = f"{method} {path} -> {e.code}: {e.read().decode()[:1500]}".replace("%", "%25").replace("\n", " ")
+        print(f"::{'warning' if e.code in ok else 'error'}::{msg}")
         if e.code in ok:
             return {}
         raise
@@ -39,9 +40,11 @@ def call(method, path, body=None, ok=(200, 201, 204)):
 def main():
     bundle = os.environ.get("BUNDLE_ID", "nl.nielsnotsmurf.cable")
     app = call("GET", f"/apps?filter[bundleId]={bundle}")["data"][0]["id"]
-    builds = call("GET", f"/builds?filter[app]={app}&sort=-uploadedDate&limit=1&filter[processingState]=VALID")["data"]
+    number = os.environ["BUILD"]
+    builds = call("GET", f"/builds?filter[app]={app}&filter[version]={number}&filter[processingState]=VALID&limit=1")["data"]
     if not builds:
-        sys.exit("No processed build yet. Run 'iOS TestFlight' first and wait for processing.")
+        print(f"::error::Build {number} is not processed by Apple (yet).")
+        sys.exit(1)
     build = builds[0]["id"]
     print("app", app, "build", build)
 
@@ -51,15 +54,20 @@ def main():
         call("POST", "/betaAppLocalizations", {"data": {"type": "betaAppLocalizations", "attributes": {
             "locale": "en-US", "description": "Cable: free, unofficial workout logger for cable trainers."},
             "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
-    # Reuse the beta review contact already saved in App Store Connect; only overwrite it when REVIEW_* are set.
+    # Apple needs a review contact: REVIEW_* when set, else the saved one, else the one on the App Store version.
     rev = call("GET", f"/apps/{app}/betaAppReviewDetail")["data"]
-    attrs = {"demoAccountRequired": False}
-    if not rev["attributes"].get("notes"):
-        attrs["notes"] = NOTES
+    store = {}
+    for v in call("GET", f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")["data"]:
+        d = call("GET", f"/appStoreVersions/{v['id']}/appStoreReviewDetail", ok=(404,)).get("data")
+        store = store or (d or {}).get("attributes", {})
+    attrs = {"demoAccountRequired": False, "notes": rev["attributes"].get("notes") or NOTES}
     for key, env in (("contactFirstName", "REVIEW_FIRST"), ("contactLastName", "REVIEW_LAST"),
                      ("contactEmail", "REVIEW_EMAIL"), ("contactPhone", "REVIEW_PHONE")):
-        if os.environ.get(env):
-            attrs[key] = os.environ[env]
+        attrs[key] = os.environ.get(env) or rev["attributes"].get(key) or store.get(key)
+    missing = [k for k, v in attrs.items() if v is None]
+    if missing:
+        print(f"::error::No review contact saved in App Store Connect, missing: {', '.join(missing)}")
+        sys.exit(1)
     call("PATCH", f"/betaAppReviewDetails/{rev['id']}", {"data": {"type": "betaAppReviewDetails", "id": rev["id"], "attributes": attrs}})
 
     groups = call("GET", f"/apps/{app}/betaGroups?limit=200")["data"]
@@ -72,7 +80,9 @@ def main():
     call("POST", "/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions", "relationships": {
         "build": {"data": {"type": "builds", "id": build}}}}}, ok=(409,))
     g = call("GET", f"/betaGroups/{g['id']}")["data"]["attributes"]
-    print("PUBLIC LINK:", g.get("publicLink") or "(not yet; appears after beta review approval)")
+    state = call("GET", f"/builds/{build}/betaAppReviewSubmission").get("data") or {"attributes": {}}
+    print(f"::notice::Build {number}, public link: {g.get('publicLink')}, enabled: {g.get('publicLinkEnabled')}, "
+          f"beta review: {state['attributes'].get('betaReviewState')}")
 
 
 main()

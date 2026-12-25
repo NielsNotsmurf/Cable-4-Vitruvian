@@ -30,7 +30,7 @@ object CleanColors {
     val Background = Color(0xFFFFFFFF)
     val Surface = Color(0xFFF3F4F6)
     val Ink = Color(0xFF0F1217)
-    val Muted = Color(0xFF6B7280)
+    val Muted = Color(0xFF46464C)
     val Line = Color(0xFFE7E9ED)
     val Success = Color(0xFF12805C)
     val Danger = Color(0xFFDC2626)
