@@ -12,6 +12,10 @@ object ExerciseSearch {
     /** Equipment id ("SHORT_BAR") to its label ("Short bar"). */
     fun equipmentLabel(raw: String): String = muscleLabel(raw)
 
+    /** Equipment as an exercise carries it ("BAR,BENCH") to a readable list ("Bar, Bench"). */
+    fun equipmentLabels(raw: String): String =
+        raw.split(',', '/').map(::equipmentLabel).filter { it.isNotEmpty() }.joinToString(", ")
+
     /** Other words people search with for a muscle. */
     private val SYNONYMS = mapOf(
         "Core" to listOf("abs", "abdominals", "stomach"),
