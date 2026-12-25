@@ -1,14 +1,15 @@
 {
-  // NOT deployed yet. Fill in database_id / kv id after `wrangler d1 create cable-sync`
-  // and `wrangler kv namespace create CODES`. Secrets: `wrangler secret put EMAIL_API_KEY`,
-  // `wrangler secret put TURNSTILE_SECRET`. Never commit secret values.
+  // Live as cable-sync.nielsscholtes91.workers.dev. Optional secrets: EMAIL_API_KEY (Resend fallback), TURNSTILE_SECRET.
+  // Never commit secret values.
   "name": "cable-sync",
   "main": "src/index.ts",
   "compatibility_date": "2025-01-01",
   "d1_databases": [{ "binding": "DB", "database_name": "cable-sync", "database_id": "c9f5b6e0-16aa-4b33-8972-8dfaffaee3a2" }],
   "kv_namespaces": [{ "binding": "CODES", "id": "1dba5974852349e0a376848366f9a3dd" }],
+  // Login mail goes out through Treck's sending domain (Niels, 2026-12-25). No key needed.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["noreply@mail.treckfood.app"] }],
   "vars": {
     "ALLOWED_ORIGINS": "https://nielsnotsmurf.github.io,capacitor://localhost,https://localhost",
-    "MAIL_FROM": "Cable <noreply@TODO-domain>"
+    "MAIL_FROM": "Cable <noreply@mail.treckfood.app>"
   }
 }
