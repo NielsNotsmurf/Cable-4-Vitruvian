@@ -12,17 +12,15 @@ API = "https://api.appstoreconnect.apple.com/v1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUPPORT = "https://github.com/NielsNotsmurf/Cable-4-Vitruvian"
 PRIVACY = "https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/"
-DESCRIPTION = """Cable is a free, open-source workout logger for the Vitruvian V-Form and Trainer+ home gym. It talks to the trainer directly over Bluetooth: no subscription, no ads, no tracking, no account.
+def _description():
+    import re
+    html = open(os.path.join(HERE, "..", "..", "fastlane", "metadata", "android", "en-US", "full_description.txt")).read()
+    html = re.sub(r"</p>|</ul>", "\n", html)
+    html = html.replace("<li>", "\u2022 ").replace("</li>", "\n")
+    return re.sub(r"<[^>]+>", "", html).replace("&amp;", "&").strip()
 
-• Up to 4 lifters per session, sets rotate, each with their own 1RM and PIN
-• Loads as a % of your 1RM, with estimated 1RMs for hundreds of exercises
-• Analytics with a muscle body map
-• Offline first: everything stays on your device, back up to one JSON file
-• Live Bluetooth heart rate from a chest strap
 
-No trainer yet? Every workout can run on a built-in simulated trainer.
-
-Cable is an unofficial, independent community project. It is not affiliated with, made, endorsed or supported by Vitruvian. "Vitruvian", "V-Form" and "Trainer+" are trademarks of their owner and are only used to say which hardware the app works with."""
+DESCRIPTION = _description()
 NOTES = ("No account or login is needed. A Vitruvian trainer is not required to review the app: open a workout and use the "
          "'Simulate' button to run a full session on a simulated trainer. Bluetooth is used only to connect to a trainer "
          "and a heart rate strap; nothing is sent off the device. The app contains no purchases, ads or tracking.")
@@ -80,9 +78,9 @@ def main():
 
     # Version localization
     locs = call("GET", f"/appStoreVersions/{vid}/appStoreVersionLocalizations")["data"]
-    attrs = {"description": DESCRIPTION, "keywords": "workout,gym,cable,trainer,1RM,strength,lifting,bluetooth,heart rate",
+    attrs = {"description": DESCRIPTION, "keywords": "vitruvian,trainer+,v-form,1rm,strength,gym,cable,resistance,weights,routine,lifting,home gym,bluetooth,logbook",
              "supportUrl": SUPPORT, "marketingUrl": SUPPORT,
-             "promotionalText": "Free, open source and private: no subscription, no ads, no account."}
+             "promotionalText": "Train your Vitruvian without a subscription. Load by % of 1RM, rotate up to 4 lifters, see your muscle map. Free, private, offline."}
     loc = next((l for l in locs if l["attributes"]["locale"] == "en-US"), None)
     if loc:
         call("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": attrs}})
@@ -93,7 +91,7 @@ def main():
     # App info: subtitle, privacy policy URL, age rating
     info = call("GET", f"/apps/{app}/appInfos")["data"][0]["id"]
     il = call("GET", f"/appInfos/{info}/appInfoLocalizations")["data"]
-    ila = {"subtitle": "Free cable trainer workout log", "privacyPolicyUrl": PRIVACY}
+    ila = {"subtitle": "Free app for V-Form & Trainer+", "privacyPolicyUrl": PRIVACY}
     il_en = next((l for l in il if l["attributes"]["locale"] == "en-US"), None)
     if il_en:
         call("PATCH", f"/appInfoLocalizations/{il_en['id']}", {"data": {"type": "appInfoLocalizations", "id": il_en["id"], "attributes": ila}}, soft=True)
@@ -104,21 +102,29 @@ def main():
     flags = {"gambling": False, "unrestrictedWebAccess": False, "seventeenPlus": False}
     call("PATCH", f"/ageRatingDeclarations/{age['id']}", {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": {**none, **flags}}}, soft=True)
 
-    # Screenshots (6.7-inch set; Apple scales it for other iPhones)
+    # Screenshots: one set per display type (file prefix -> API display type)
     sets = call("GET", f"/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]
-    st = next((s for s in sets if s["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"), None)
-    if not st:
-        st = call("POST", "/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"},
-            "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]
-    if not call("GET", f"/appScreenshotSets/{st['id']}/appScreenshots")["data"]:
-        for f in sorted(glob.glob(os.path.join(HERE, "..", "store", "screenshot-*.png"))):
-            blob = open(f, "rb").read()
-            sc = call("POST", "/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": os.path.basename(f), "fileSize": len(blob)},
-                "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": st["id"]}}}}})["data"]
-            for op in sc["attributes"]["uploadOperations"]:
-                raw(op["method"], op["url"], blob[op["offset"]:op["offset"] + op["length"]], {h["name"]: h["value"] for h in op["requestHeaders"]})
-            call("PATCH", f"/appScreenshots/{sc['id']}", {"data": {"type": "appScreenshots", "id": sc["id"],
-                "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}})
+    for prefix, types in (("iphone-6.9", ["APP_IPHONE_69"]), ("iphone-6.5", ["APP_IPHONE_65"]),
+                          ("ipad-13", ["APP_IPAD_PRO_3GEN_129", "APP_IPAD_PRO_13"])):
+        files = sorted(glob.glob(os.path.join(HERE, "..", "store", prefix + "-*.png")))
+        for dt in types:
+            st = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == dt), None)
+            if not st:
+                st = call("POST", "/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": dt},
+                    "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}}, soft=True).get("data")
+            if not st:
+                continue
+            if call("GET", f"/appScreenshotSets/{st['id']}/appScreenshots")["data"]:
+                break
+            for f in files:
+                blob = open(f, "rb").read()
+                sc = call("POST", "/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": os.path.basename(f), "fileSize": len(blob)},
+                    "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": st["id"]}}}}})["data"]
+                for op in sc["attributes"]["uploadOperations"]:
+                    raw(op["method"], op["url"], blob[op["offset"]:op["offset"] + op["length"]], {h["name"]: h["value"] for h in op["requestHeaders"]})
+                call("PATCH", f"/appScreenshots/{sc['id']}", {"data": {"type": "appScreenshots", "id": sc["id"],
+                    "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}})
+            break
 
     # App review details (reuse saved contact unless REVIEW_* given)
     rd = call("GET", f"/appStoreVersions/{vid}/appStoreReviewDetail", soft=True).get("data")
