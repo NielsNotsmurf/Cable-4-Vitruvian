@@ -1,0 +1,29 @@
+name: iOS public TestFlight link
+
+# Manual: after "iOS TestFlight" has uploaded a build, this creates the external group "Public",
+# turns on its public link, adds the newest build and submits it for Apple's beta review.
+# Run it on the play-store branch. Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (role Admin),
+# plus REVIEW_EMAIL, REVIEW_FIRST, REVIEW_LAST, REVIEW_PHONE (contact shown only to Apple's reviewers).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install "pyjwt[crypto]"
+      - name: Enable the public link
+        run: python3 ios-app/scripts/public-testflight.py
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+          REVIEW_FIRST: ${{ secrets.REVIEW_FIRST }}
+          REVIEW_LAST: ${{ secrets.REVIEW_LAST }}
+          REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
