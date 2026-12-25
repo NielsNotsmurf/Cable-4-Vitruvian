@@ -30,7 +30,8 @@ def call(method, path, body=None, ok=(200, 201, 204)):
             raw = r.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        print(f"{method} {path} -> {e.code}: {e.read().decode()[:600]}", file=sys.stderr)
+        msg = f"{method} {path} -> {e.code}: {e.read().decode()[:1500]}".replace("%", "%25").replace("\n", " ")
+        print(f"::{'warning' if e.code in ok else 'error'}::{msg}")
         if e.code in ok:
             return {}
         raise
@@ -39,9 +40,11 @@ def call(method, path, body=None, ok=(200, 201, 204)):
 def main():
     bundle = os.environ.get("BUNDLE_ID", "nl.nielsnotsmurf.cable")
     app = call("GET", f"/apps?filter[bundleId]={bundle}")["data"][0]["id"]
-    builds = call("GET", f"/builds?filter[app]={app}&sort=-uploadedDate&limit=1&filter[processingState]=VALID")["data"]
+    number = os.environ["BUILD"]
+    builds = call("GET", f"/builds?filter[app]={app}&filter[version]={number}&filter[processingState]=VALID&limit=1")["data"]
     if not builds:
-        sys.exit("No processed build yet. Run 'iOS TestFlight' first and wait for processing.")
+        print(f"::error::Build {number} is not processed by Apple (yet).")
+        sys.exit(1)
     build = builds[0]["id"]
     print("app", app, "build", build)
 
@@ -72,7 +75,9 @@ def main():
     call("POST", "/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions", "relationships": {
         "build": {"data": {"type": "builds", "id": build}}}}}, ok=(409,))
     g = call("GET", f"/betaGroups/{g['id']}")["data"]["attributes"]
-    print("PUBLIC LINK:", g.get("publicLink") or "(not yet; appears after beta review approval)")
+    state = call("GET", f"/builds/{build}/betaAppReviewSubmission").get("data") or {"attributes": {}}
+    print(f"::notice::Build {number}, public link: {g.get('publicLink')}, enabled: {g.get('publicLinkEnabled')}, "
+          f"beta review: {state['attributes'].get('betaReviewState')}")
 
 
 main()

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Prepare the App Store listing for Cable and submit it for review via the App Store Connect API.
 
-Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. Optional: BUNDLE_ID, VERSION, SUBMIT (default 1),
+Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUILD (build number = run number of "iOS TestFlight").
+Optional: BUNDLE_ID, VERSION, SUBMIT (1 submits; default 0 only fills in the draft),
 REVIEW_FIRST/LAST/EMAIL/PHONE (else the contact already saved in App Store Connect is reused).
-Idempotent. Steps the API cannot do (App Privacy labels, pricing) are reported at the end, not skipped silently.
+Idempotent. Exits non-zero when Apple refuses the submission. Results are also GitHub annotations.
 """
 import glob, hashlib, json, os, sys, time, urllib.request, urllib.error
 import jwt  # PyJWT[crypto]
@@ -45,22 +46,26 @@ def call(method, path, body=None, soft=False):
                   {"Authorization": "Bearer " + token(), "Content-Type": "application/json"})
         return json.loads(out) if out else {}
     except urllib.error.HTTPError as e:
-        msg = f"{method} {path} -> {e.code}: {e.read().decode()[:700]}"
-        print(("WARN " if soft else "ERROR ") + msg, file=sys.stderr)
+        msg = f"{method} {path} -> {e.code}: {e.read().decode()[:1500]}"
+        if not (soft and e.code == 404 and method == "GET"):
+            note("warning" if soft else "error", msg)
         if soft:
             return {}
         raise
 
 
-todo = []
+def note(level, msg):
+    print(f"::{level}::" + msg.replace("%", "%25").replace("\n", " "))
 
 
 def main():
     bundle = os.environ.get("BUNDLE_ID", "nl.nielsnotsmurf.cable")
     app = call("GET", f"/apps?filter[bundleId]={bundle}")["data"][0]["id"]
-    b = call("GET", f"/builds?filter[app]={app}&sort=-uploadedDate&limit=1&filter[processingState]=VALID")["data"]
+    number = os.environ["BUILD"]
+    b = call("GET", f"/builds?filter[app]={app}&filter[version]={number}&filter[processingState]=VALID&limit=1")["data"]
     if not b:
-        sys.exit("No processed build. Run 'iOS TestFlight' first.")
+        note("error", f"Build {number} is not processed by Apple (yet).")
+        sys.exit(1)
     build = b[0]["id"]
 
     # Version (editable one, else new)
@@ -73,7 +78,7 @@ def main():
             "copyright": "2026 Cable (open source)"}, "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
     vid = ver["id"]
     call("PATCH", f"/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions", "id": vid, "attributes": {
-        "copyright": "2026 Cable (open source)", "releaseType": "AFTER_APPROVAL"}}}, soft=True)
+        "versionString": os.environ.get("VERSION", "1.0.0"), "copyright": "2026 Cable (open source)", "releaseType": "AFTER_APPROVAL"}}})
     call("PATCH", f"/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": build}})
 
     # Version localization
@@ -81,84 +86,111 @@ def main():
     attrs = {"description": DESCRIPTION, "keywords": "gym,strength,weights,resistance,routine,muscle,bluetooth,fitness,sets,logbook,amrap,heart rate",
              "supportUrl": SUPPORT, "marketingUrl": SUPPORT,
              "promotionalText": "Every weight starts from your 1RM. Pick an exercise, set the load and lift, alone or with up to four people. See which muscles you trained."}
-    loc = next((l for l in locs if l["attributes"]["locale"] == "en-US"), None)
-    if loc:
+    if not locs:
+        locs = [call("POST", "/appStoreVersionLocalizations", {"data": {"type": "appStoreVersionLocalizations",
+            "attributes": {"locale": "en-US"}, "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})["data"]]
+    # Every language the listing has gets the same English text, also when the primary one is not en-US.
+    for loc in locs:
         call("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": attrs}})
-    else:
-        loc = call("POST", "/appStoreVersionLocalizations", {"data": {"type": "appStoreVersionLocalizations",
-            "attributes": {"locale": "en-US", **attrs}, "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})["data"]
 
     # App info: subtitle, privacy policy URL, age rating
-    info = call("GET", f"/apps/{app}/appInfos")["data"][0]["id"]
-    il = call("GET", f"/appInfos/{info}/appInfoLocalizations")["data"]
-    ila = {"subtitle": "Lift by 1RM, track every rep", "privacyPolicyUrl": PRIVACY}
-    il_en = next((l for l in il if l["attributes"]["locale"] == "en-US"), None)
-    if il_en:
-        call("PATCH", f"/appInfoLocalizations/{il_en['id']}", {"data": {"type": "appInfoLocalizations", "id": il_en["id"], "attributes": ila}}, soft=True)
+    infos = call("GET", f"/apps/{app}/appInfos")["data"]
+    info = next((i for i in infos if i["attributes"].get("state") not in ("ACCEPTED", "READY_FOR_DISTRIBUTION", "REPLACED_WITH_NEW_INFO")), infos[0])["id"]
+    for l in call("GET", f"/appInfos/{info}/appInfoLocalizations")["data"]:
+        call("PATCH", f"/appInfoLocalizations/{l['id']}", {"data": {"type": "appInfoLocalizations", "id": l["id"],
+            "attributes": {"subtitle": "Lift by 1RM, track every rep", "privacyPolicyUrl": PRIVACY}}})
+    call("PATCH", f"/appInfos/{info}", {"data": {"type": "appInfos", "id": info, "relationships": {
+        "primaryCategory": {"data": {"type": "appCategories", "id": "HEALTH_AND_FITNESS"}}}}})
+    # The exercise photos come from free-exercise-db (public domain).
+    call("PATCH", f"/apps/{app}", {"data": {"type": "apps", "id": app, "attributes": {"contentRightsDeclaration": "USES_THIRD_PARTY_CONTENT"}}})
     age = call("GET", f"/appInfos/{info}/ageRatingDeclaration")["data"]
     none = {k: "NONE" for k in ("alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "horrorOrFearThemes",
             "matureOrSuggestiveThemes", "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity",
-            "sexualContentOrNudity", "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic")}
-    flags = {"gambling": False, "unrestrictedWebAccess": False, "seventeenPlus": False}
-    call("PATCH", f"/ageRatingDeclarations/{age['id']}", {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": {**none, **flags}}}, soft=True)
+            "sexualContentOrNudity", "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic", "gunsOrOtherWeapons")}
+    flags = {k: False for k in ("gambling", "unrestrictedWebAccess", "advertising", "lootBox", "messagingAndChat",
+             "parentalControls", "ageAssurance", "userGeneratedContent")}
+    flags["healthOrWellnessTopics"] = True  # it is a fitness app
+    call("PATCH", f"/ageRatingDeclarations/{age['id']}", {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": {**none, **flags}}})
 
     # Screenshots: one set per display type (file prefix -> API display type; the API files 6.9" under
     # APP_IPHONE_67 and 6.3" under APP_IPHONE_61). Images that changed replace the whole set.
-    sets = call("GET", f"/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]
-    for prefix, types in (("iphone-6.9", ["APP_IPHONE_67"]), ("iphone-6.5", ["APP_IPHONE_65"]), ("iphone-6.3", ["APP_IPHONE_61"]),
-                          ("ipad-13", ["APP_IPAD_PRO_3GEN_129"])):
-        files = sorted(glob.glob(os.path.join(HERE, "..", "store", prefix + "-*.jpg")))
-        for dt in types:
-            st = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == dt), None)
-            if not st:
-                st = call("POST", "/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": dt},
-                    "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}}, soft=True).get("data")
-            if not st:
-                continue
-            old = call("GET", f"/appScreenshotSets/{st['id']}/appScreenshots")["data"]
-            want = [hashlib.md5(open(f, "rb").read()).hexdigest() for f in files]
-            if not files or [o["attributes"].get("sourceFileChecksum") for o in old] == want:
+    for loc in locs:
+        sets = call("GET", f"/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]
+        for prefix, types in (("iphone-6.9", ["APP_IPHONE_67"]), ("iphone-6.5", ["APP_IPHONE_65"]), ("iphone-6.3", ["APP_IPHONE_61"]),
+                              ("ipad-13", ["APP_IPAD_PRO_3GEN_129"])):
+            files = sorted(glob.glob(os.path.join(HERE, "..", "store", prefix + "-*.jpg")))
+            for dt in types:
+                st = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == dt), None)
+                if not st:
+                    st = call("POST", "/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": dt},
+                        "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}}, soft=True).get("data")
+                if not st:
+                    continue
+                old = call("GET", f"/appScreenshotSets/{st['id']}/appScreenshots")["data"]
+                want = [hashlib.md5(open(f, "rb").read()).hexdigest() for f in files]
+                if not files or [o["attributes"].get("sourceFileChecksum") for o in old] == want:
+                    break
+                for o in old:
+                    call("DELETE", f"/appScreenshots/{o['id']}")
+                for f in files:
+                    blob = open(f, "rb").read()
+                    sc = call("POST", "/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": os.path.basename(f), "fileSize": len(blob)},
+                        "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": st["id"]}}}}})["data"]
+                    for op in sc["attributes"]["uploadOperations"]:
+                        raw(op["method"], op["url"], blob[op["offset"]:op["offset"] + op["length"]], {h["name"]: h["value"] for h in op["requestHeaders"]})
+                    call("PATCH", f"/appScreenshots/{sc['id']}", {"data": {"type": "appScreenshots", "id": sc["id"],
+                        "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}})
                 break
-            for o in old:
-                call("DELETE", f"/appScreenshots/{o['id']}")
-            for f in files:
-                blob = open(f, "rb").read()
-                sc = call("POST", "/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": os.path.basename(f), "fileSize": len(blob)},
-                    "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": st["id"]}}}}})["data"]
-                for op in sc["attributes"]["uploadOperations"]:
-                    raw(op["method"], op["url"], blob[op["offset"]:op["offset"] + op["length"]], {h["name"]: h["value"] for h in op["requestHeaders"]})
-                call("PATCH", f"/appScreenshots/{sc['id']}", {"data": {"type": "appScreenshots", "id": sc["id"],
-                    "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}})
-            break
 
     # App review details (reuse saved contact unless REVIEW_* given)
     rd = call("GET", f"/appStoreVersions/{vid}/appStoreReviewDetail", soft=True).get("data")
     ra = {"demoAccountRequired": False, "notes": NOTES}
+    # The version needs its own contact; take the one saved for TestFlight's beta review when it has none.
+    beta = call("GET", f"/apps/{app}/betaAppReviewDetail", soft=True).get("data") or {"attributes": {}}
     for key, env in (("contactFirstName", "REVIEW_FIRST"), ("contactLastName", "REVIEW_LAST"),
                      ("contactEmail", "REVIEW_EMAIL"), ("contactPhone", "REVIEW_PHONE")):
         if os.environ.get(env):
             ra[key] = os.environ[env]
+        elif not (rd and rd["attributes"].get(key)) and beta["attributes"].get(key):
+            ra[key] = beta["attributes"][key]
     if rd:
         call("PATCH", f"/appStoreReviewDetails/{rd['id']}", {"data": {"type": "appStoreReviewDetails", "id": rd["id"], "attributes": ra}}, soft=True)
     else:
         call("POST", "/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": ra,
             "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}, soft=True)
 
-    todo.append("App Privacy labels: App Store Connect > App Privacy > answer 'Data Not Collected' (the API cannot set this)")
-    todo.append("Pricing: App Store Connect > Pricing and Availability > Free, if not set yet")
+    free_everywhere(app)
 
-    if os.environ.get("SUBMIT", "1") == "1":
-        rs = call("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
-            "relationships": {"app": {"data": {"type": "apps", "id": app}}}}}, soft=True).get("data")
-        if rs:
-            call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
-                "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": rs["id"]}},
-                "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}, soft=True)
-            r = call("PATCH", f"/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"], "attributes": {"submitted": True}}}, soft=True)
-            print("SUBMITTED FOR REVIEW" if r else "Submission refused: see WARN lines above (usually privacy labels or pricing missing). Fix, then re-run.")
-    print("\nStill to do by hand:")
-    for t in todo:
-        print(" -", t)
+    if os.environ.get("SUBMIT", "0") != "1":
+        return note("notice", f"Draft filled in with build {number}, not submitted.")
+    open_ = call("GET", f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
+    rs = open_[0] if open_ else call("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+        "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
+    if not call("GET", f"/reviewSubmissions/{rs['id']}/items")["data"]:
+        call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": rs["id"]}},
+            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
+    r = call("PATCH", f"/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"], "attributes": {"submitted": True}}})
+    note("notice", f"Submitted build {number} for App Review, state {r['data']['attributes'].get('state')}")
+
+
+def free_everywhere(app):
+    """Price 0 and all countries, only when nothing was set yet."""
+    if not call("GET", f"/apps/{app}/appPriceSchedule", soft=True).get("data"):
+        pts = call("GET", f"/apps/{app}/appPricePoints?filter[territory]=USA&limit=200")["data"]
+        free = next(p for p in pts if float(p["attributes"]["customerPrice"]) == 0)
+        call("POST", "/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {
+            "app": {"data": {"type": "apps", "id": app}}, "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
+            "manualPrices": {"data": [{"type": "appPrices", "id": "${free}"}]}}},
+            "included": [{"type": "appPrices", "id": "${free}", "attributes": {"startDate": None},
+                          "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free["id"]}}}}]}, soft=True)
+    if not call("GET", f"/apps/{app}/appAvailabilityV2", soft=True).get("data"):
+        terr = [t["id"] for t in call("GET", "/territories?limit=200")["data"]]
+        call("POST", API.replace("/v1", "/v2") + "/appAvailabilities", {"data": {"type": "appAvailabilities",
+            "attributes": {"availableInNewTerritories": True}, "relationships": {"app": {"data": {"type": "apps", "id": app}},
+            "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${%s}" % t} for t in terr]}}},
+            "included": [{"type": "territoryAvailabilities", "id": "${%s}" % t, "attributes": {"available": True},
+                          "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in terr]}, soft=True)
 
 
 main()
