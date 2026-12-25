@@ -108,7 +108,8 @@ def main():
             "matureOrSuggestiveThemes", "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity",
             "sexualContentOrNudity", "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic", "gunsOrOtherWeapons")}
     flags = {k: False for k in ("gambling", "unrestrictedWebAccess", "advertising", "lootBox", "messagingAndChat",
-             "parentalControls", "ageAssurance", "userGeneratedContent")}
+             "parentalControls", "ageAssurance", "userGeneratedContent", "socialMedia", "socialMediaAgeRestricted",
+             "sharedLocation", "datingAndRelationships")}
     flags["healthOrWellnessTopics"] = True  # it is a fitness app
     call("PATCH", f"/ageRatingDeclarations/{age['id']}", {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": {**none, **flags}}})
 
