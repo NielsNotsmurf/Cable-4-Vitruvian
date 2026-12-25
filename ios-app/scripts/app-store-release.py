@@ -17,7 +17,7 @@ def _description():
     html = open(os.path.join(HERE, "..", "..", "fastlane", "metadata", "android", "en-US", "full_description.txt")).read()
     html = re.sub(r"</p>|</ul>", "\n", html)
     html = html.replace("<li>", "\u2022 ").replace("</li>", "\n")
-    return re.sub(r"<[^>]+>", "", html).replace("&amp;", "&").strip()
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r"<[^>]+>", "", html)).replace("&amp;", "&").strip()
 
 
 DESCRIPTION = _description()
@@ -78,9 +78,9 @@ def main():
 
     # Version localization
     locs = call("GET", f"/appStoreVersions/{vid}/appStoreVersionLocalizations")["data"]
-    attrs = {"description": DESCRIPTION, "keywords": "vitruvian,trainer+,v-form,1rm,strength,gym,cable,resistance,weights,routine,lifting,home gym,bluetooth,logbook",
+    attrs = {"description": DESCRIPTION, "keywords": "gym,strength,weights,resistance,routine,muscle,bluetooth,fitness,sets,logbook,amrap,heart rate",
              "supportUrl": SUPPORT, "marketingUrl": SUPPORT,
-             "promotionalText": "Train your Vitruvian without a subscription. Load by % of 1RM, rotate up to 4 lifters, see your muscle map. Free, private, offline."}
+             "promotionalText": "Every weight starts from your 1RM. Pick an exercise, set the load and lift, alone or with up to four people. See which muscles you trained."}
     loc = next((l for l in locs if l["attributes"]["locale"] == "en-US"), None)
     if loc:
         call("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": attrs}})
@@ -91,7 +91,7 @@ def main():
     # App info: subtitle, privacy policy URL, age rating
     info = call("GET", f"/apps/{app}/appInfos")["data"][0]["id"]
     il = call("GET", f"/appInfos/{info}/appInfoLocalizations")["data"]
-    ila = {"subtitle": "Free app for V-Form & Trainer+", "privacyPolicyUrl": PRIVACY}
+    ila = {"subtitle": "Lift by 1RM, track every rep", "privacyPolicyUrl": PRIVACY}
     il_en = next((l for l in il if l["attributes"]["locale"] == "en-US"), None)
     if il_en:
         call("PATCH", f"/appInfoLocalizations/{il_en['id']}", {"data": {"type": "appInfoLocalizations", "id": il_en["id"], "attributes": ila}}, soft=True)
@@ -102,11 +102,12 @@ def main():
     flags = {"gambling": False, "unrestrictedWebAccess": False, "seventeenPlus": False}
     call("PATCH", f"/ageRatingDeclarations/{age['id']}", {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": {**none, **flags}}}, soft=True)
 
-    # Screenshots: one set per display type (file prefix -> API display type)
+    # Screenshots: one set per display type (file prefix -> API display type; the API files 6.9" under
+    # APP_IPHONE_67 and 6.3" under APP_IPHONE_61). Images that changed replace the whole set.
     sets = call("GET", f"/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]
-    for prefix, types in (("iphone-6.9", ["APP_IPHONE_69"]), ("iphone-6.5", ["APP_IPHONE_65"]),
-                          ("ipad-13", ["APP_IPAD_PRO_3GEN_129", "APP_IPAD_PRO_13"])):
-        files = sorted(glob.glob(os.path.join(HERE, "..", "store", prefix + "-*.png")))
+    for prefix, types in (("iphone-6.9", ["APP_IPHONE_67"]), ("iphone-6.5", ["APP_IPHONE_65"]), ("iphone-6.3", ["APP_IPHONE_61"]),
+                          ("ipad-13", ["APP_IPAD_PRO_3GEN_129"])):
+        files = sorted(glob.glob(os.path.join(HERE, "..", "store", prefix + "-*.jpg")))
         for dt in types:
             st = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == dt), None)
             if not st:
@@ -114,8 +115,12 @@ def main():
                     "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}}, soft=True).get("data")
             if not st:
                 continue
-            if call("GET", f"/appScreenshotSets/{st['id']}/appScreenshots")["data"]:
+            old = call("GET", f"/appScreenshotSets/{st['id']}/appScreenshots")["data"]
+            want = [hashlib.md5(open(f, "rb").read()).hexdigest() for f in files]
+            if not files or [o["attributes"].get("sourceFileChecksum") for o in old] == want:
                 break
+            for o in old:
+                call("DELETE", f"/appScreenshots/{o['id']}")
             for f in files:
                 blob = open(f, "rb").read()
                 sc = call("POST", "/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": os.path.basename(f), "fileSize": len(blob)},
