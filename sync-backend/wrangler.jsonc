@@ -1,0 +1,14 @@
+{
+  // NOT deployed yet. Fill in database_id / kv id after `wrangler d1 create cable-sync`
+  // and `wrangler kv namespace create CODES`. Secrets: `wrangler secret put EMAIL_API_KEY`,
+  // `wrangler secret put TURNSTILE_SECRET`. Never commit secret values.
+  "name": "cable-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-01-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "cable-sync", "database_id": "TODO" }],
+  "kv_namespaces": [{ "binding": "CODES", "id": "TODO" }],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://nielsnotsmurf.github.io,capacitor://localhost,https://localhost",
+    "MAIL_FROM": "Cable <noreply@TODO-domain>"
+  }
+}
