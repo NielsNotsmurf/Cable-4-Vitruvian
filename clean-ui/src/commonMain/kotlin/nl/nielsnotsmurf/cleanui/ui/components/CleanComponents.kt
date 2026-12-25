@@ -26,7 +26,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
@@ -75,6 +79,21 @@ fun Modifier.pressScale(source: MutableInteractionSource, enabled: Boolean = tru
         label = "pressScale"
     )
     return graphicsLayer { scaleX = scale; scaleY = scale }
+}
+
+/** A round (i) that keeps an explanation off the screen until someone asks for it. */
+@Composable
+fun InfoButton(title: String, text: String, modifier: Modifier = Modifier, tint: Color = CleanColors.Muted) {
+    var open by remember { mutableStateOf(false) }
+    IconButton(onClick = { open = true }, modifier = modifier) {
+        Icon(Icons.Outlined.Info, contentDescription = "Explain: $title", tint = tint, modifier = Modifier.size(22.dp))
+    }
+    if (open) AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(title) },
+        text = { Text(text, style = MaterialTheme.typography.bodyLarge) },
+        confirmButton = { TextButton(onClick = { open = false }) { Text("Got it", color = CleanColors.Ink) } }
+    )
 }
 
 @Composable
@@ -129,7 +148,7 @@ fun CleanFilterChip(text: String, selected: Boolean, onClick: () -> Unit) {
             .background(fill)
             .border(1.dp, edge, shape)
             .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
-            .heightIn(min = 40.dp)
+            .heightIn(min = 44.dp)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center
     ) {

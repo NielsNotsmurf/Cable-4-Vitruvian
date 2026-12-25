@@ -137,7 +137,7 @@ fun ExercisesScreen(
             ) {
                 items(equipmentOptions) { e ->
                     CleanFilterChip(
-                        if (e == ALL) "Any equipment" else e,
+                        if (e == ALL) "Any equipment" else ExerciseSearch.equipmentLabel(e),
                         selected = e == equipment,
                         onClick = { equipment = e }
                     )
@@ -167,7 +167,7 @@ fun ExercisesScreen(
                 LaunchedEffect(ex.id, active) { onRowShown(ex) }
                 ExerciseRow(
                     exercise = ex,
-                    subtitle = ex.description.ifBlank { listOf(ex.equipment, ex.muscleGroup).filter { it.isNotBlank() }.joinToString(" · ") },
+                    subtitle = ex.description.ifBlank { listOf(ExerciseSearch.equipmentLabels(ex.equipment), ExerciseSearch.muscleLabel(ex.muscleGroup)).filter { it.isNotBlank() }.joinToString(" · ") },
                     lifters = state.activeLifters,
                     oneRepMaxFor = { id -> state.oneRepMax(id, ex.id) },
                     unit = state.unit,
