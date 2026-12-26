@@ -4,7 +4,8 @@ name: Google Play bundle
 # (-Pplay=true: no external payment or donation links, no classic layout) as an .aab to upload
 # in Play Console. With "upload" it also sends the build to the internal test track and/or the
 # store listing (play/store) to Google Play. Uploading only works on the play-store branch and
-# never touches production. One-time setup: docs/PLAY_STORE.md.
+# never touches production, except "release to production", which moves the live internal build there.
+# One-time setup: docs/PLAY_STORE.md.
 on:
   workflow_dispatch:
     inputs:
@@ -12,14 +13,14 @@ on:
         description: What to send to Google Play
         type: choice
         default: nothing
-        options: [nothing, build, listing, build and listing]
+        options: [nothing, build, listing, build and listing, check production, release to production]
 
 permissions:
   contents: read
 
 jobs:
   bundle:
-    if: inputs.upload != 'listing'
+    if: contains(fromJSON('["nothing", "build", "build and listing"]'), inputs.upload)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -93,7 +94,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - uses: actions/download-artifact@v7
-        if: inputs.upload != 'listing'
+        if: needs.bundle.result == 'success'
         with:
           pattern: cable-play-*
           path: bundle
@@ -113,6 +114,10 @@ jobs:
           PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
           UPLOAD: ${{ inputs.upload }}
         run: |
+          case "$UPLOAD" in
+            "check production") exec python3 play/upload.py --production check ;;
+            "release to production") exec python3 play/upload.py --production release ;;
+          esac
           args=()
           case "$UPLOAD" in *listing*) args+=(--listing) ;; esac
           case "$UPLOAD" in *build*) args+=(--bundle "$(find bundle -name '*.aab' | head -1)") ;; esac
