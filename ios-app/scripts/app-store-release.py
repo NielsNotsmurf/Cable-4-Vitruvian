@@ -23,9 +23,7 @@ def _description():
 
 
 DESCRIPTION = _description()
-NOTES = ("No account or login is needed. A Vitruvian trainer is not required to review the app: open a workout and use the "
-         "'Simulate' button to run a full session on a simulated trainer. Bluetooth is used only to connect to a trainer "
-         "and a heart rate strap; nothing is sent off the device. The app contains no purchases, ads or tracking.")
+NOTES = open(os.path.join(HERE, "..", "store", "review-notes.txt")).read().strip()  # Apple's limit: 4000 characters
 
 
 def token():
@@ -128,10 +126,11 @@ def main():
     none = {k: "NONE" for k in ("alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "horrorOrFearThemes",
             "matureOrSuggestiveThemes", "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity",
             "sexualContentOrNudity", "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic", "gunsOrOtherWeapons")}
-    flags = {k: False for k in ("gambling", "unrestrictedWebAccess", "advertising", "lootBox", "messagingAndChat",
+    flags = {k: False for k in ("gambling", "unrestrictedWebAccess", "lootBox", "messagingAndChat",
              "parentalControls", "ageAssurance", "userGeneratedContent", "socialMedia", "socialMediaAgeRestricted",
              "sharedLocation", "datingAndRelationships")}
     flags["healthOrWellnessTopics"] = True  # it is a fitness app
+    flags["advertising"] = True  # the notice for the author's other app, Treck
     call("PATCH", f"/ageRatingDeclarations/{age['id']}", {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": {**none, **flags}}})
 
     # Screenshots: one set per display type (file prefix -> API display type; the API files 6.9" under
@@ -179,6 +178,17 @@ def main():
     free_everywhere(app)
 
     submit = os.environ.get("SUBMIT", "0") == "1"
+    # After a rejection the same submission stays open: mark its items as resolved and send it again.
+    rejected = call("GET", f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=UNRESOLVED_ISSUES")["data"]
+    if rejected:
+        rs = rejected[0]
+        if not submit:
+            return note("notice", f"Listing and review notes updated for build {number}. The rejected submission is still open, not resubmitted.")
+        for it in call("GET", f"/reviewSubmissions/{rs['id']}/items")["data"]:
+            if it["attributes"].get("state") == "REJECTED":
+                call("PATCH", f"/reviewSubmissionItems/{it['id']}", {"data": {"type": "reviewSubmissionItems", "id": it["id"], "attributes": {"resolved": True}}})
+        r = call("PATCH", f"/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"], "attributes": {"submitted": True}}})
+        return note("notice", f"Resubmitted build {number} for App Review, state {r['data']['attributes'].get('state')}")
     open_ = call("GET", f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
     rs = open_[0] if open_ else call("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
         "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
