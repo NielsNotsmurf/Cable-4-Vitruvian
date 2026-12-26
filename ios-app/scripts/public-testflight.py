@@ -48,6 +48,11 @@ def call(method, path, body=None, ok=(200, 201, 204)):
 def main():
     bundle = os.environ.get("BUNDLE_ID", "nl.nielsnotsmurf.cable")
     app = call("GET", f"/apps?filter[bundleId]={bundle}")["data"][0]["id"]
+    for v in call("GET", f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")["data"]:
+        print(f"::notice::App Store version {v['attributes']['versionString']}: {v['attributes']['appStoreState']}")
+    for r in call("GET", f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=5&include=items")["data"]:
+        items = call("GET", f"/reviewSubmissions/{r['id']}/items")["data"]
+        print(f"::notice::Review submission {r['attributes'].get('state')} {r['attributes'].get('submittedDate')}, items: {[i['attributes'] for i in items]}".replace("%", "%25"))
     number = os.environ["BUILD"]
     builds = call("GET", f"/builds?filter[app]={app}&filter[version]={number}&filter[processingState]=VALID&limit=1")["data"]
     if not builds:
@@ -99,8 +104,10 @@ def main():
     if not notes:
         call("POST", "/betaBuildLocalizations", {"data": {"type": "betaBuildLocalizations", "attributes": {"locale": primary, "whatsNew": WHATS_NEW},
             "relationships": {"build": {"data": {"type": "builds", "id": build}}}}})
-    call("POST", "/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions", "relationships": {
-        "build": {"data": {"type": "builds", "id": build}}}}}, ok=(409,))
+    # A build can be submitted once; Apple's decision stays on it.
+    if not call("GET", f"/builds/{build}/betaAppReviewSubmission", ok=(404,)).get("data"):
+        call("POST", "/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions", "relationships": {
+            "build": {"data": {"type": "builds", "id": build}}}}}, ok=(409,))
     g = call("GET", f"/betaGroups/{g['id']}")["data"]["attributes"]
     state = call("GET", f"/builds/{build}/betaAppReviewSubmission").get("data") or {"attributes": {}}
     print(f"::notice::Build {number}, public link: {g.get('publicLink')}, enabled: {g.get('publicLinkEnabled')}, "
