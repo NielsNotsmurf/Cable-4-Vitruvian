@@ -48,6 +48,8 @@ def call(method, path, body=None, ok=(200, 201, 204)):
 def main():
     bundle = os.environ.get("BUNDLE_ID", "nl.nielsnotsmurf.cable")
     app = call("GET", f"/apps?filter[bundleId]={bundle}")["data"][0]["id"]
+    for v in call("GET", f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")["data"]:
+        print(f"::notice::App Store version {v['attributes']['versionString']}: {v['attributes']['appStoreState']}")
     number = os.environ["BUILD"]
     builds = call("GET", f"/builds?filter[app]={app}&filter[version]={number}&filter[processingState]=VALID&limit=1")["data"]
     if not builds:
