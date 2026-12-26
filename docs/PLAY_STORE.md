@@ -36,7 +36,7 @@ Alles wat de app en de web-app nodig hebben voor Google Play, plus wat alleen ji
 
 ## Automatisch uploaden
 
-Actions > "Google Play bundle" > Run workflow op branch `play-store`, en kies bij *upload* wat er naar Play moet: de build (interne test), de winkelvermelding (`play/store/`) of allebei. Productie gaat nooit automatisch.
+Actions > "Google Play bundle" > Run workflow op branch `play-store`, en kies bij *upload* wat er naar Play moet: de build (interne test), de winkelvermelding (`play/store/`) of allebei. *Check production* laat zien of de interne build naar productie kan, zonder iets te wijzigen. *Release to production* doet het echt: alleen na akkoord van Niels, en het uploadaccount heeft er het recht *Release to production* voor nodig.
 
 Eenmalig instellen, zonder sleutels of geheimen (de workflow logt in via GitHub zelf):
 
