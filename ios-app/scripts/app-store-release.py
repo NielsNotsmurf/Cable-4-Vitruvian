@@ -90,7 +90,7 @@ def main():
     # Version (editable one, else new)
     vs = call("GET", f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=20")["data"]
     ver = next((v for v in vs if v["attributes"]["appStoreState"] in
-                ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")), None)
+                ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY", "READY_FOR_REVIEW")), None)
     if not ver:
         ver = call("POST", "/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {
             "platform": "IOS", "versionString": os.environ.get("VERSION", "1.0.0"), "releaseType": "AFTER_APPROVAL",
