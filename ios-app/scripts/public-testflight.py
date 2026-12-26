@@ -101,8 +101,10 @@ def main():
     if not notes:
         call("POST", "/betaBuildLocalizations", {"data": {"type": "betaBuildLocalizations", "attributes": {"locale": primary, "whatsNew": WHATS_NEW},
             "relationships": {"build": {"data": {"type": "builds", "id": build}}}}})
-    call("POST", "/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions", "relationships": {
-        "build": {"data": {"type": "builds", "id": build}}}}}, ok=(409,))
+    # A build can be submitted once; Apple's decision stays on it.
+    if not call("GET", f"/builds/{build}/betaAppReviewSubmission", ok=(404,)).get("data"):
+        call("POST", "/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions", "relationships": {
+            "build": {"data": {"type": "builds", "id": build}}}}}, ok=(409,))
     g = call("GET", f"/betaGroups/{g['id']}")["data"]["attributes"]
     state = call("GET", f"/builds/{build}/betaAppReviewSubmission").get("data") or {"attributes": {}}
     print(f"::notice::Build {number}, public link: {g.get('publicLink')}, enabled: {g.get('publicLinkEnabled')}, "
