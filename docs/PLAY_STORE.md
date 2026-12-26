@@ -45,6 +45,8 @@ Eenmalig instellen, zonder sleutels of geheimen (de workflow logt in via GitHub 
 2. Zet het getoonde projectnummer in `play/google-cloud.env` (niet geheim), op `master` en `play-store`.
 3. Play Console > Gebruikers en rechten > Nieuwe gebruikers uitnodigen: `cable-play-upload@cable-play-79429520.iam.gserviceaccount.com`, met voor de app Cable alleen *View app information (read-only)*, *Release apps to testing tracks* en *Manage store presence*.
 
+Installatiecijfers: kies bij de workflow `install reports`. Die leest alleen de rapporten van Google (3 tot 7 dagen vertraging) en bewaart ze versleuteld, omdat deze repo openbaar is. Hiervoor moet het account in Play Console *View app information* op accountniveau hebben.
+
 ## Data safety-antwoorden
 
 - *Verzamelt of deelt je app gebruikersgegevens?* **Nee.** Alles blijft op het apparaat (on-device verwerking telt niet als verzamelen).
