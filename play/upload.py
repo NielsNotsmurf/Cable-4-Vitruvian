@@ -2,8 +2,10 @@
 """Sends the store listing and/or a signed bundle to Google Play in one edit.
 
     PLAY_TOKEN=... play/upload.py [--listing] [--bundle app.aab]
+    PLAY_TOKEN=... play/upload.py --production check|release
 
-Bundles only ever go to the internal test track. Promoting to production is done by hand.
+Bundles only ever go to the internal test track. --production moves the build that is live there to
+production; "check" shows the state and lets Google validate it without changing anything.
 """
 import argparse
 import json
@@ -74,15 +76,48 @@ def send_listing(edit):
     print(f"Listing ({language}): texts and {sum(map(len, IMAGES.values()))} images sent")
 
 
-def set_release(edit, code, status):
-    call("PUT", f"{edit}/tracks/{TRACK}", {
-        "track": TRACK,
+def set_release(edit, code, status, track=TRACK):
+    call("PUT", f"{edit}/tracks/{track}", {
+        "track": track,
         "releases": [{
             "versionCodes": [str(code)],
             "status": status,
             "releaseNotes": [{"language": "en-US", "text": text("release-notes.txt")}],
         }],
     })
+
+
+def production(edit, release):
+    """Puts the live internal build on production. Without release nothing is saved."""
+    live = []
+    for track in call("GET", f"{edit}/tracks").get("tracks", []):
+        for item in track.get("releases", []):
+            print(f"{track['track']}: {item.get('versionCodes')} {item['status']}")
+            if track["track"] == TRACK and item["status"] == "completed":
+                live += map(int, item.get("versionCodes", []))
+    try:
+        found = call("GET", f"{edit}/countryAvailability/production")
+        print(f"Production countries: {len(found.get('countries', []))}, rest of world: {found.get('restOfWorld', False)}")
+    except PlayError as error:
+        print(f"Production countries unknown: {error}")
+    if not live:
+        raise PlayError("no live build on the internal track")
+    code = max(live)
+    set_release(edit, code, "completed", "production")
+    if not release:
+        call("POST", f"{edit}:validate")
+        call("DELETE", edit)
+        print(f"Check passed: {code} can go to production. Nothing was changed.")
+        return
+    query = ""
+    try:
+        call("POST", f"{edit}:commit")
+    except PlayError as error:
+        if "changesNotSentForReview" not in str(error):
+            raise
+        query = "?changesNotSentForReview=true"
+        call("POST", f"{edit}:commit{query}")
+    print(f"Bundle {code}: on production, " + ("NOT yet sent for review" if query else "sent for review"))
 
 
 def commit(edit, code):
@@ -109,11 +144,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--listing", action="store_true")
     parser.add_argument("--bundle", type=pathlib.Path)
+    parser.add_argument("--production", choices=["check", "release"])
     args = parser.parse_args()
-    if not args.listing and not args.bundle:
+    if not args.listing and not args.bundle and not args.production:
         parser.error("nothing to upload")
 
     edit = f"{BASE}/{call('POST', BASE)['id']}"
+    if args.production:
+        return production(edit, args.production == "release")
     code = None
     if args.listing:
         send_listing(edit)
