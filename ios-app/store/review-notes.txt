@@ -1,0 +1,30 @@
+SUMMARY
+No account or login exists, so there are no demo credentials. No Vitruvian trainer is needed to review the app: the "Simulate" button runs a full workout on a simulated trainer.
+
+1. SCREEN RECORDING
+A recording from a physical iPhone is attached to our reply in App Store Connect. The app has no account registration, no user-generated content that others can see, and no paid content.
+
+2. PURPOSE AND AUDIENCE
+Cable is a workout app and training log for people who own a Vitruvian V-Form or Trainer+, a motorised cable machine for strength training at home. It solves one problem: knowing how much weight to set. The app calculates every load from the lifter's own one-rep max (1RM), sets that load on the trainer over Bluetooth, counts reps and logs each set. Up to four people can train in one session, each with their own loads and history.
+
+3. HOW TO SET UP AND USE THE APP
+- Open the app, tap "Get started", type a name (a local profile, not an account), tap "Not now, no PIN", then "Next", then "Skip the tour".
+- On the Train tab, tap "Simulate" next to the connection status at the top.
+- Under "Build a workout", choose muscle groups and a duration, tap "Build my workout", then "Start workout". Sets, reps, load and rest run on the simulated trainer.
+- History shows the finished workout. Analytics shows charts, records and the muscle map. Exercises is the exercise library. Settings holds profiles, help and data export.
+- Bluetooth is only used to connect to the trainer and, optionally, a heart rate strap.
+
+4. EXTERNAL SERVICES
+- No authentication, payment, analytics or AI services are used in the iOS app, and there is no backend.
+- Exercise photos are loaded from free-exercise-db, a public domain collection hosted on GitHub.
+- Workouts, profiles and heart rate stay on the device.
+- The Train tab shows one dismissible text link to the developer's own other app, Treck. There are no third-party ads.
+
+5. REGIONS
+The app works the same in all regions.
+
+6. REGULATED INDUSTRY AND THIRD-PARTY MATERIAL
+Cable is a fitness app, not a medical device, and gives no medical advice. It is an independent, open-source (MIT) project that is not affiliated with Vitruvian, which the app and the listing both say. The name is only used to say which hardware the app works with. The app contains no Vitruvian videos, images or texts. Exercise photos are public domain.
+
+7. IN-APP PURCHASE
+None. The app is free and all features are included.
