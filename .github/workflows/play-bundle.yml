@@ -5,6 +5,8 @@ name: Google Play bundle
 # in Play Console. With "upload" it also sends the build to the internal test track and/or the
 # store listing (play/store) to Google Play. Uploading only works on the play-store branch and
 # never touches production, except "release to production", which moves the live internal build there.
+# "install reports" only reads the install numbers and stores them encrypted (play/stats-cert.pem), since
+# artifacts of this repository are public.
 # One-time setup: docs/PLAY_STORE.md.
 on:
   workflow_dispatch:
@@ -13,7 +15,7 @@ on:
         description: What to send to Google Play
         type: choice
         default: nothing
-        options: [nothing, build, listing, build and listing, check production, release to production]
+        options: [nothing, build, listing, build and listing, check production, release to production, install reports]
 
 permissions:
   contents: read
@@ -70,7 +72,7 @@ jobs:
   upload:
     needs: bundle
     if: >-
-      !cancelled() && inputs.upload != 'nothing' && github.ref == 'refs/heads/play-store' &&
+      !cancelled() && inputs.upload != 'nothing' && inputs.upload != 'install reports' && github.ref == 'refs/heads/play-store' &&
       (needs.bundle.result == 'success' || needs.bundle.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -122,3 +124,45 @@ jobs:
           case "$UPLOAD" in *listing*) args+=(--listing) ;; esac
           case "$UPLOAD" in *build*) args+=(--bundle "$(find bundle -name '*.aab' | head -1)") ;; esac
           python3 play/upload.py "${args[@]}"
+
+  reports:
+    if: inputs.upload == 'install reports' && github.ref == 'refs/heads/play-store'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read Google Cloud settings
+        run: |
+          . play/google-cloud.env
+          {
+            echo "GCP_PROVIDER=projects/$GCP_PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/cable"
+            echo "GCP_ACCOUNT=cable-play-upload@$GCP_PROJECT_ID.iam.gserviceaccount.com"
+            echo "PLAY_REPORTS_BUCKET=$PLAY_REPORTS_BUCKET"
+          } >> "$GITHUB_ENV"
+
+      - uses: google-github-actions/auth@v3
+        id: auth
+        with:
+          workload_identity_provider: ${{ env.GCP_PROVIDER }}
+          service_account: ${{ env.GCP_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/devstorage.read_only
+          create_credentials_file: false
+
+      - name: Fetch and encrypt
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          python3 play/reports.py "$RUNNER_TEMP/reports"
+          tar -C "$RUNNER_TEMP/reports" -czf "$RUNNER_TEMP/reports.tgz" .
+          openssl cms -encrypt -binary -aes256 -outform DER -in "$RUNNER_TEMP/reports.tgz" -out reports.cms play/stats-cert.pem
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: play-reports-encrypted
+          path: reports.cms
+          retention-days: 1
