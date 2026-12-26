@@ -282,7 +282,7 @@ fun SettingsScreen(
             })
             // Google Play only allows payments through Play billing, so its build shows no price or donation links.
             if (!Distribution.playStore) {
-                InfoRow("Price", "€35 once to use Cable, versus €35 a month for the official Vitruvian app")
+                InfoRow("Price", "Cable is free, versus €35 a month for the official Vitruvian app")
                 LinkRow(
                     "Support Cable",
                     "Donate on GoFundMe, no account needed; about €200 brings it to TestFlight (iPhone) and the Play Store",

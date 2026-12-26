@@ -231,6 +231,7 @@ no imports from `:app`).
 
 ## Changelog
 
+- **2026-12-26:** Settings and the web intro now say Cable is free (app and web).
 - **2026-12-25:** Calmer screens (app and web): explanations moved behind an (i), clearer grey text, bigger buttons and chips, readable equipment names.
 - **2026-12-25:** Smoother feel (app and web): buttons and chips spring on touch, screens fade in softly. Sharper store texts.
 - **2026-12-02:** Cable is available on Google Play. The rest timer now keeps running when you switch to another app.
