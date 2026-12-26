@@ -2,7 +2,7 @@ SUMMARY
 No account or login exists, so there are no demo credentials. No Vitruvian trainer is needed to review the app: the "Simulate" button runs a full workout on a simulated trainer.
 
 1. SCREEN RECORDING
-A recording from a physical iPhone is attached to our reply in App Store Connect. The app has no account registration, no user-generated content that others can see, and no paid content.
+A recording from a physical iPhone is attached to the App Review Information of this version (cable-review.mp4). It shows a first start, a full workout flow with the simulated trainer, analytics, exercises, history and settings. The app has no account registration ("account" in the app means a local profile on this phone), no user-generated content that others can see, and no paid content.
 
 2. PURPOSE AND AUDIENCE
 Cable is a workout app and training log for people who own a Vitruvian V-Form or Trainer+, a motorised cable machine for strength training at home. It solves one problem: knowing how much weight to set. The app calculates every load from the lifter's own one-rep max (1RM), sets that load on the trainer over Bluetooth, counts reps and logs each set. Up to four people can train in one session, each with their own loads and history.
