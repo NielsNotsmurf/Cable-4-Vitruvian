@@ -32,3 +32,5 @@ CHANGELOG.md
 # Test output files
 test_output.txt
 /store/out/
+
+__pycache__/
