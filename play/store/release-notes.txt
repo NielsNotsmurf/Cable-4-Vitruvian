@@ -1,2 +1,2 @@
-- Switch apps without losing your training: import and export workouts, routines and 1RMs in Settings
-- Small fixes
+- Moving from the web app? Import your data file in Settings and your workouts now come along
+- Switch from or to Project Phoenix with your workouts, routines and 1RMs
