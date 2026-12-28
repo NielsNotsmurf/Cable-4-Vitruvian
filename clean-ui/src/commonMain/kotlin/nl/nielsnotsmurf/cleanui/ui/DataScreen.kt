@@ -25,8 +25,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import nl.nielsnotsmurf.cleanui.data.CleanUiStore
 import nl.nielsnotsmurf.cleanui.data.PersonalData
+import nl.nielsnotsmurf.cleanui.data.PhoenixData
 import nl.nielsnotsmurf.cleanui.data.rememberDataFiles
 import nl.nielsnotsmurf.cleanui.gateway.TrainerGateway
+import nl.nielsnotsmurf.cleanui.logic.LoadCalculator
+import nl.nielsnotsmurf.cleanui.model.OneRepMax
+import nl.nielsnotsmurf.cleanui.model.OneRepMaxSource
 import nl.nielsnotsmurf.cleanui.platform.formatDate
 import nl.nielsnotsmurf.cleanui.platform.nowMillis
 import nl.nielsnotsmurf.cleanui.theme.CleanColors
@@ -49,6 +53,7 @@ fun DataScreen(
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<PersonalData.Parsed?>(null) }
+    var phoenix by remember { mutableStateOf<PhoenixData.File?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     val picked by files.picked.collectAsState()
 
@@ -56,10 +61,17 @@ fun DataScreen(
         val file = picked ?: return@LaunchedEffect
         files.clearPicked()
         val text = file.text
+        if (text != null && PhoenixData.isPhoenix(text)) {
+            pending = null
+            phoenix = runCatching { PhoenixData.decode(text, gateway.exercises.first { it.isNotEmpty() }) }.getOrNull()
+            message = if (phoenix == null) "That Project Phoenix backup couldn't be read." else null
+            return@LaunchedEffect
+        }
+        phoenix = null
         val parsed = text?.let { PersonalData.decode(it) }
         when {
             text == null -> message = "That file couldn't be opened. Save it to your phone's Downloads and try again."
-            parsed == null -> message = "That file isn't a Cable data export."
+            parsed == null -> message = "That file isn't a Cable data export or a Project Phoenix backup."
             else -> { pending = parsed; message = null }
         }
     }
@@ -86,7 +98,25 @@ fun DataScreen(
             }
         })
         val toImport = pending
-        if (toImport == null) {
+        val fromPhoenix = phoenix
+        if (fromPhoenix != null) {
+            Text(
+                "Import this Project Phoenix backup? It has ${count(fromPhoenix.workouts.size, "workout")}, " +
+                    "${count(fromPhoenix.routines.size, "routine")} and ${count(fromPhoenix.oneRepMaxes.values.sumOf { it.size }, "1RM")}. " +
+                    "They are added to what you have; nothing here is replaced.",
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            PrimaryButton("Yes, import it", accent = true, loading = busy, onClick = {
+                scope.launch {
+                    busy = true
+                    message = runCatching { importPhoenix(gateway, store, fromPhoenix) }.getOrElse { "Import failed." }
+                    phoenix = null
+                    busy = false
+                }
+            })
+            PrimaryButton("Cancel", onClick = { phoenix = null })
+        } else if (toImport == null) {
             PrimaryButton("Import data", enabled = !busy, onClick = { message = null; files.pick() })
         } else {
             val samePlatform = toImport.host != null && toImport.platform == gateway.dataPlatform
@@ -116,6 +146,28 @@ fun DataScreen(
         }
         message?.let { Text(it, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold) }
 
+        SectionLabel("Project Phoenix", Modifier.padding(top = 8.dp))
+        Text(
+            "Switch between the two apps whenever you like. Coming from Project Phoenix: make a backup there and import it here. " +
+                "Going there: export here and restore the file in Project Phoenix. Profiles, workouts, routines, 1RMs and " +
+                "favourites come along.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        // The same picker as Import data: the file itself tells which app it's from.
+        if (toImport == null && fromPhoenix == null) {
+            PrimaryButton("Import from Project Phoenix", enabled = !busy, onClick = { message = null; files.pick() })
+        }
+        PrimaryButton("Export for Project Phoenix", enabled = !busy, onClick = {
+            scope.launch {
+                busy = true
+                message = runCatching {
+                    val today = formatDate(nowMillis(), "yyyy-MM-dd")
+                    if (files.save("cable-to-phoenix-$today.json", exportPhoenix(gateway, store, today))) "Exported for Project Phoenix." else null
+                }.getOrElse { "Export failed." }
+                busy = false
+            }
+        })
+
         SectionLabel("Workouts", Modifier.padding(top = 8.dp))
         if (!confirmDelete) {
             PrimaryButton("Delete all workouts", onClick = { confirmDelete = true; message = null })
@@ -130,6 +182,55 @@ fun DataScreen(
         }
         extras?.invoke()
     }
+}
+
+private fun count(n: Int, what: String) = if (n == 1) "1 $what" else "$n ${what}s"
+
+private suspend fun importPhoenix(gateway: TrainerGateway, store: CleanUiStore, file: PhoenixData.File): String {
+    val here = gateway.lifters.first()
+    // One person on both sides is the same person, also when the profile there is just called "Default".
+    val ids = if (here.size == 1 && file.lifters.size == 1) mapOf(file.lifters.single().id to here.single().id)
+    else matchLifters(gateway, file.lifters)
+    val workoutsOk = file.workouts.isEmpty() || gateway.importWorkouts(PhoenixData.workoutsFor(file, ids))
+    val local = store.routines.first()
+    val routines = PhoenixData.routinesFor(file, ids, local)
+    if (routines.isNotEmpty()) store.saveRoutines(local + routines)
+    // A 1RM that's already here stays.
+    val known = store.storedOneRepMaxes.first()
+    file.oneRepMaxes.forEach { (from, all) ->
+        val lifter = ids[from] ?: return@forEach
+        all.filterKeys { it !in known[lifter].orEmpty() }.forEach { (exercise, kg) ->
+            store.saveOneRepMax(lifter, exercise, OneRepMax(kg, OneRepMaxSource.MANUAL, nowMillis()))
+        }
+    }
+    gateway.exercises.first().filter { it.id in file.favorites && !it.isFavorite }.forEach { gateway.toggleFavorite(it.id) }
+    return when {
+        !workoutsOk -> "Routines and 1RMs imported, but the workouts couldn't be saved."
+        file.unknownExercises.isEmpty() -> "Project Phoenix data imported."
+        else -> "Project Phoenix data imported. Not in Cable, so left out of the routines: ${file.unknownExercises.joinToString(", ")}."
+    }
+}
+
+private suspend fun exportPhoenix(gateway: TrainerGateway, store: CleanUiStore, today: String): String {
+    val lifters = gateway.lifters.first()
+    val tested = store.storedOneRepMaxes.first()
+    val own = store.exerciseOneRepMaxes.first()
+    return PhoenixData.encode(
+        lifters = lifters,
+        workouts = gateway.history.first(),
+        routines = store.routines.first(),
+        oneRepMaxes = lifters.associate { l -> l.id to (tested[l.id].orEmpty().mapValues { it.value.kg } + own[l.id].orEmpty()) },
+        exercises = gateway.exercises.first { it.isNotEmpty() },
+        restSeconds = store.defaultRest.first(),
+        now = nowMillis(),
+        today = today,
+        loadKg = { lifter, exercise, percent ->
+            // The same order as the rest of the app: set in a workout, tested, else scaled from a tested lift.
+            val kg = own[lifter]?.get(exercise) ?: tested[lifter]?.get(exercise)?.kg
+                ?: store.oneRepMaxMap.estimate(exercise, tested[lifter].orEmpty())
+            kg?.let { LoadCalculator.loadForPercent(it, percent) }?.takeIf { it > 0f }
+        }
+    )
 }
 
 /** File profile id -> the profile here with the same name, which is added first when there's none. */

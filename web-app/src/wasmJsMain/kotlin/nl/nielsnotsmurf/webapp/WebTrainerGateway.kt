@@ -209,6 +209,17 @@ class WebTrainerGateway(private val library: ExerciseLibrary) : TrainerGateway {
         return true
     }
 
+    override suspend fun importWorkouts(workouts: List<HistoryEntry>): Boolean {
+        update { now ->
+            val here = now.history.map { it.id }.toSet()
+            val added = workouts.filter { it.id !in here }.map {
+                SavedHistory(it.id, it.lifterId, it.exerciseId, it.exerciseName, it.timestamp, it.mode, it.sets, it.reps, it.topKgPerCable, it.durationMs, it.groupId)
+            }
+            now.copy(history = (now.history + added).sortedByDescending { it.timestamp })
+        }
+        return true
+    }
+
     // Heart rate: one strap per lifter, connected for this browser session.
 
     private val heartRates = MutableStateFlow<Map<String, Int>>(emptyMap())
