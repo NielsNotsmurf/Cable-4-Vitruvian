@@ -14,6 +14,12 @@ private fun jsDownload(fileName: String, text: String): Unit = js("""{
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }""")
 
+/** The iOS app's web view can't download, so there the native share sheet saves the file (ios-app/plugins/cable-files). */
+private fun jsHasNativeSave(): Boolean = js("(!!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CableFiles))")
+
+private fun jsNativeSave(fileName: String, text: String): kotlin.js.Promise<JsBoolean> =
+    js("window.Capacitor.Plugins.CableFiles.save({ name: fileName, text: text }).then((r) => !!(r && r.saved))")
+
 private fun jsPick(): kotlin.js.Promise<JsString?> = js("""
     new Promise(resolve => {
         const input = document.createElement('input');
@@ -26,6 +32,7 @@ private fun jsPick(): kotlin.js.Promise<JsString?> = js("""
 
 private object WebDataFiles : DataFiles {
     override suspend fun save(fileName: String, text: String): Boolean {
+        if (jsHasNativeSave()) return jsNativeSave(fileName, text).await<JsBoolean>().toBoolean()
         jsDownload(fileName, text)
         return true
     }

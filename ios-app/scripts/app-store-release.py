@@ -23,6 +23,8 @@ def _description():
 
 
 DESCRIPTION = _description()
+VERSION = os.environ.get("VERSION") or open(os.path.join(HERE, "..", "store", "version.txt")).read().strip()
+WHATS_NEW = open(os.path.join(HERE, "..", "store", "release-notes.txt")).read().strip()
 NOTES = open(os.path.join(HERE, "..", "store", "review-notes.txt")).read().strip()  # Apple's limit: 4000 characters
 
 
@@ -93,11 +95,11 @@ def main():
                 ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY", "READY_FOR_REVIEW")), None)
     if not ver:
         ver = call("POST", "/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {
-            "platform": "IOS", "versionString": os.environ.get("VERSION", "1.0.0"), "releaseType": "AFTER_APPROVAL",
+            "platform": "IOS", "versionString": VERSION, "releaseType": "AFTER_APPROVAL",
             "copyright": "2026 Cable (open source)"}, "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
     vid = ver["id"]
     call("PATCH", f"/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions", "id": vid, "attributes": {
-        "versionString": os.environ.get("VERSION", "1.0.0"), "copyright": "2026 Cable (open source)", "releaseType": "AFTER_APPROVAL"}}})
+        "versionString": VERSION, "copyright": "2026 Cable (open source)", "releaseType": "AFTER_APPROVAL"}}})
     call("PATCH", f"/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": build}})
 
     # Version localization
@@ -105,6 +107,8 @@ def main():
     attrs = {"description": DESCRIPTION, "keywords": "gym,strength,weights,resistance,routine,muscle,bluetooth,fitness,sets,logbook,amrap,heart rate",
              "supportUrl": SUPPORT, "marketingUrl": SUPPORT,
              "promotionalText": "Every weight starts from your 1RM. Pick an exercise, set the load and lift, alone or with up to four people. See which muscles you trained."}
+    if VERSION != "1.0.0":  # Apple refuses it on a first version and requires it on every update
+        attrs["whatsNew"] = WHATS_NEW
     if not locs:
         locs = [call("POST", "/appStoreVersionLocalizations", {"data": {"type": "appStoreVersionLocalizations",
             "attributes": {"locale": "en-US"}, "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})["data"]]
