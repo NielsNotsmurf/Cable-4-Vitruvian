@@ -1,3 +1,2 @@
-- Calmer, sharper look with light animations
-- Clearer screens while you train
+- Switch apps without losing your training: import and export workouts, routines and 1RMs in Settings
 - Small fixes

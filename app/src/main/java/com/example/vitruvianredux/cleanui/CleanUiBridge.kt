@@ -1,7 +1,10 @@
 package com.example.vitruvianredux.cleanui
 
+import com.example.vitruvianredux.data.local.BackupContent
+import com.example.vitruvianredux.data.local.BackupData
 import com.example.vitruvianredux.data.local.ExerciseEntity
 import com.example.vitruvianredux.data.local.UserProfileEntity
+import com.example.vitruvianredux.data.local.WorkoutSessionBackup
 import com.example.vitruvianredux.data.preferences.PreferencesManager
 import com.example.vitruvianredux.data.preferences.SingleExerciseDefaults
 import com.example.vitruvianredux.data.preferences.WorkoutModeId
@@ -31,6 +34,7 @@ import nl.nielsnotsmurf.cleanui.trainer.TrainerProtocol
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import nl.nielsnotsmurf.cleanui.data.CleanUiStore
 import nl.nielsnotsmurf.cleanui.gateway.TrainerGateway
 import nl.nielsnotsmurf.cleanui.logic.ExerciseSearch
@@ -486,6 +490,41 @@ class CleanUiBridge(
     override suspend fun exportData(): String = vm.exportDataJson()
 
     override suspend fun importData(data: String): Boolean = vm.importDataJson(data)
+
+    /** Goes through the backup import, which skips ids that are already here. */
+    override suspend fun importWorkouts(workouts: List<HistoryEntry>): Boolean = vm.importDataJson(
+        Json.encodeToString(
+            BackupData.serializer(),
+            BackupData(
+                exportedAt = "",
+                appVersion = "import",
+                data = BackupContent(workoutSessions = workouts.map { w ->
+                    val sets = w.sets.coerceAtLeast(1)
+                    WorkoutSessionBackup(
+                        id = w.id,
+                        timestamp = w.timestamp,
+                        mode = w.mode,
+                        // Reps per set; [history] works the set count out from it again.
+                        reps = w.reps / sets,
+                        weightPerCableKg = w.topKgPerCable ?: 0f,
+                        progressionKg = 0f,
+                        duration = w.durationMs,
+                        totalReps = w.reps,
+                        warmupReps = 0,
+                        workingReps = w.reps,
+                        isJustLift = w.exerciseName == "Just Lift",
+                        stopAtTop = false,
+                        exerciseId = w.exerciseId.ifEmpty { null },
+                        exerciseName = w.exerciseName,
+                        routineSessionId = w.groupId.takeIf { it != w.id },
+                        profileId = w.lifterId,
+                        avgHeartRate = w.avgHeartRate,
+                        maxHeartRate = w.maxHeartRate
+                    )
+                })
+            )
+        )
+    )
 
     override val settings: Flow<CleanSettings> = combine(
         combine(vm.userPreferences, store.defaultSets, store.defaultPercent, store.warmupReps, store.defaultAmrap) { p, sets, pct, warmup, amrap ->
