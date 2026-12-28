@@ -5,7 +5,8 @@
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^8.4.0",
     "@capacitor/core": "^8.0.0",
-    "@capacitor/ios": "^8.0.0"
+    "@capacitor/ios": "^8.0.0",
+    "cable-files": "file:plugins/cable-files"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.0.0"
