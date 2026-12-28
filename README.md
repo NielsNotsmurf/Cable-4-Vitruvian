@@ -98,6 +98,7 @@ clickable web version with a simulated trainer and example lifters. Nothing to i
 | Old School resistance ramp (experimental) | Settings toggle (off by default): Old School with Eccentric Only's slow-drop setting (profile group 4 `-100/-50/20.0` instead of `-260/-110/0.0`). Untested on hardware, so start with a low weight and tell us what you feel. |
 | Old School eccentric load and drop sets (experimental) | Settings: eccentric 100–150 % (scales the eccentric profile value, a guess, untested) and a drop amount: after a failed rep and a rest at the bottom the load drops by that amount and the set carries on (max 5 drops, reps add up). Untested on hardware. |
 | Export and import | Settings → Export and import saves your profiles, workouts, routines, 1RMs and settings to one file you pick, and loads it again, on Android and the web alike. |
+| Switch with Project Phoenix | Settings → Export and import reads a Project Phoenix backup and writes one for it, so you can try both apps and go back. Profiles, workouts, routines, 1RMs and favourites come along. |
 
 **App**
 
@@ -230,6 +231,7 @@ no imports from `:app`).
 
 ## Changelog
 
+- **2026-12-28:** Import from and export for Project Phoenix, in the app and the web app (Settings → Export and import).
 - **2026-12-26:** Settings and the web intro now say Cable is free (app and web).
 - **2026-12-25:** Calmer screens (app and web): explanations moved behind an (i), clearer grey text, bigger buttons and chips, readable equipment names.
 - **2026-12-25:** Smoother feel (app and web): buttons and chips spring on touch, screens fade in softly. Sharper store texts.
