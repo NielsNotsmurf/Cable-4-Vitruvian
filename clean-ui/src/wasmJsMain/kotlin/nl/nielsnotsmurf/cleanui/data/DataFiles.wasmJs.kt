@@ -20,6 +20,18 @@ private fun jsHasNativeSave(): Boolean = js("(!!(window.Capacitor && window.Capa
 private fun jsNativeSave(fileName: String, text: String): kotlin.js.Promise<JsBoolean> =
     js("window.Capacitor.Plugins.CableFiles.save({ name: fileName, text: text }).then((r) => !!(r && r.saved))")
 
+/**
+ * On iPhone and iPad the share sheet ("Save to Files") works where a download doesn't, such as in home screen apps.
+ * Gives "saved", "cancelled", or "no" when this browser can't share files.
+ */
+private fun jsShareOnIos(fileName: String, text: String): kotlin.js.Promise<JsString> = js("""{
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios || !navigator.canShare) return Promise.resolve('no');
+    const files = [new File([text], fileName, { type: 'application/json' })];
+    if (!navigator.canShare({ files: files })) return Promise.resolve('no');
+    return navigator.share({ files: files }).then(() => 'saved', (e) => e && e.name === 'AbortError' ? 'cancelled' : 'no');
+}""")
+
 private fun jsPick(): kotlin.js.Promise<JsString?> = js("""
     new Promise(resolve => {
         const input = document.createElement('input');
@@ -33,6 +45,10 @@ private fun jsPick(): kotlin.js.Promise<JsString?> = js("""
 private object WebDataFiles : DataFiles {
     override suspend fun save(fileName: String, text: String): Boolean {
         if (jsHasNativeSave()) return jsNativeSave(fileName, text).await<JsBoolean>().toBoolean()
+        when (jsShareOnIos(fileName, text).await<JsString>().toString()) {
+            "saved" -> return true
+            "cancelled" -> return false
+        }
         jsDownload(fileName, text)
         return true
     }
