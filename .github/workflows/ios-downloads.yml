@@ -1,0 +1,32 @@
+name: iOS App Store downloads
+
+# Manual and read-only, apart from asking Apple once to start making the reports. The result is stored
+# encrypted (play/stats-cert.pem) because artifacts of this repository are public.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  downloads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install "pyjwt[crypto]" requests
+      - name: Fetch
+        run: python3 ios-app/scripts/app-store-downloads.py "$RUNNER_TEMP/reports"
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      - name: Encrypt
+        run: |
+          tar -C "$RUNNER_TEMP/reports" -czf "$RUNNER_TEMP/reports.tgz" .
+          openssl cms -encrypt -binary -aes256 -outform DER -in "$RUNNER_TEMP/reports.tgz" -out reports.cms play/stats-cert.pem
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-store-reports-encrypted
+          path: reports.cms
+          retention-days: 1
