@@ -31,12 +31,6 @@ import nl.nielsnotsmurf.cleanui.ui.CleanApp
 import nl.nielsnotsmurf.cleanui.ui.ClassicScreen
 import nl.nielsnotsmurf.cleanui.ui.StoreMove
 
-/**
- * Turn on once the Google Play version can import workouts from a web export
- * (PersonalData "workouts"). Until then, moving from the web to Android would leave the history behind.
- */
-private const val PLAY_TAKES_WEB_WORKOUTS = false
-
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     MainScope().launch {
@@ -51,8 +45,8 @@ fun main() {
         } else {
             nl.nielsnotsmurf.cleanui.ui.Distribution.storeMove = when (webPlatform()) {
                 WebPlatform.IOS -> StoreMove.WEB_IPHONE
-                WebPlatform.ANDROID -> StoreMove.WEB_ANDROID.takeIf { PLAY_TAKES_WEB_WORKOUTS }
-                WebPlatform.DESKTOP -> null
+                WebPlatform.ANDROID -> StoreMove.WEB_ANDROID
+                WebPlatform.DESKTOP -> StoreMove.WEB_DESKTOP
             }
         }
         WebStats.opened()
