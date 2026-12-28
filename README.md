@@ -22,7 +22,7 @@
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Google%20Play-Get%20it%20now-000000?style=for-the-badge&logo=googleplay&logoColor=white"></a>
-  <a href="#install"><img alt="App Store, coming soon" src="https://img.shields.io/badge/App%20Store-Coming%20soon-555555?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://apps.apple.com/app/id6847104797"><img alt="Download on the App Store" src="https://img.shields.io/badge/App%20Store-Get%20it%20now-000000?style=for-the-badge&logo=apple&logoColor=white"></a>
   <a href="https://nielsnotsmurf.github.io/Cable-4-Vitruvian/app/"><img alt="Open the web app" src="https://img.shields.io/badge/Web%20app-Open-000000?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
 </p>
 
@@ -37,8 +37,8 @@
 > used here to say which hardware the app works with. Use it at your own risk.
 
 > [!TIP]
-> **Cable is on Google Play.** The App Store version for iPhone and iPad is next, through TestFlight.
-> Until then, iPhone and iPad users can use the [web app](#web-app-beta-iphone-ipad-and-any-browser). [More in Support](#support).
+> **Cable is live in the [App Store](https://apps.apple.com/app/id6847104797) and on [Google Play](https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable).**
+> For iPhone, iPad and Android.
 
 ## Why Cable
 
@@ -116,7 +116,7 @@ Pick your store. Cable is the same app everywhere, and your data stays on your d
 | | Platform | Status |
 |---|---|---|
 | <a href="https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable"><img alt="Google Play" src="https://img.shields.io/badge/Google%20Play-000000?style=flat-square&logo=googleplay&logoColor=white"></a> | Android 8 or newer | **Available now.** [Get Cable on Google Play](https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable). Updates arrive automatically. |
-| <img alt="App Store" src="https://img.shields.io/badge/App%20Store-555555?style=flat-square&logo=apple&logoColor=white"> | iPhone and iPad | **Coming soon.** Native app through TestFlight first. Until then use the [web app](#web-app-beta-iphone-ipad-and-any-browser). |
+| <a href="https://apps.apple.com/app/id6847104797"><img alt="App Store" src="https://img.shields.io/badge/App%20Store-000000?style=flat-square&logo=apple&logoColor=white"></a> | iPhone and iPad | **Available now.** [Get Cable in the App Store](https://apps.apple.com/app/id6847104797). |
 | <a href="https://github.com/ImranR98/Obtainium"><img alt="Obtainium" src="https://img.shields.io/badge/Obtainium-000000?style=flat-square"></a> | Android 8 or newer | **Available now.** Installs straight from GitHub releases, with updates. See below. |
 
 ### Android with Obtainium
@@ -211,9 +211,8 @@ does not work on your unit, please
 No. Cable is an independent community project, not affiliated with or endorsed by Vitruvian.
 
 **iPhone?**
-The web app is available now, but is still a beta. Safari can only show a simulated
-trainer; to train with your trainer, open the web app in the free Bluefy browser. I'm now working
-towards a native iPhone and iPad app, with TestFlight as the next milestone. See
+Yes. Cable is in the [App Store](https://apps.apple.com/app/id6847104797) for iPhone and iPad.
+Prefer the browser? The web app is still there as a beta; see
 [Web app](#web-app-beta-iphone-ipad-and-any-browser).
 
 **Will I lose my data from the official app?**
@@ -253,7 +252,7 @@ no imports from `:app`).
   Bluefy on iOS older than 18.2).
 - Settings → Warm-up reps (1 to 3) sets how many reps measure the range of motion. "Reset ROM" on the
   live screen starts the set over to measure it again. In the app and the web app.
-- **iOS development:** Google Play is live for Android; the remaining store milestone is TestFlight for iPhone and iPad. See [Support](#support).
+- **2026-12-27:** Cable is live in the [App Store](https://apps.apple.com/app/id6847104797) for iPhone and iPad.
 - **2.0, with the web app as a beta:** Cable as an installable web app for iPhone, iPad, tablets and computers,
   with the trainer and heart rate over Web Bluetooth, the same screens as the app, offline use
   and backups. On wide screens (also Android tablets) the tabs move to a rail on the left.
@@ -308,9 +307,7 @@ you can **[donate on GoFundMe](https://gofund.me/0a5d05a21)** (no account needed
 too, under Settings, "Support Cable". Stars, bug reports
 and sharing the app with other Vitruvian owners help just as much.
 
-**Next milestone: TestFlight for iPhone and iPad.**
-
-Google Play is already live for Android, so the remaining store-related cost is the Apple Developer Program ($99 per year). Donations help cover that account and the ongoing development needed to get Cable onto TestFlight. Until the native iOS version is ready, iPhone and iPad users can use the web app (with Bluefy for real trainer Bluetooth).
+Cable is now in both stores. Donations help cover the Apple Developer Program ($99 per year) and ongoing development.
 
 ## Credits
 
