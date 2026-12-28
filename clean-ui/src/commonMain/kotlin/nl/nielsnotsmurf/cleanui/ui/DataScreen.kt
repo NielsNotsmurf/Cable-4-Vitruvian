@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import nl.nielsnotsmurf.cleanui.data.CleanUiStore
+import nl.nielsnotsmurf.cleanui.data.DataFiles
 import nl.nielsnotsmurf.cleanui.data.PersonalData
 import nl.nielsnotsmurf.cleanui.data.PhoenixData
 import nl.nielsnotsmurf.cleanui.data.rememberDataFiles
@@ -90,9 +91,7 @@ fun DataScreen(
             scope.launch {
                 busy = true
                 message = runCatching {
-                    val text = PersonalData.encode(store.snapshot(), gateway.dataPlatform, gateway.exportData(), nowMillis())
-                    val saved = files.save("cable-data-${formatDate(nowMillis(), "yyyy-MM-dd")}.json", text)
-                    if (saved) "Data exported." else null
+                    if (exportPersonalData(gateway, store, files)) "Data exported." else null
                 }.getOrElse { "Export failed." }
                 busy = false
             }
@@ -122,16 +121,22 @@ fun DataScreen(
             val samePlatform = toImport.host != null && toImport.platform == gateway.dataPlatform
             Text(
                 if (samePlatform) "Import this file? Profiles, workouts and routines are added; settings and 1RMs from the file replace the ones here."
-                else "This file comes from another platform: its profiles, 1RMs, PINs, routines and settings are imported, workouts stay where they were made.",
+                else if (toImport.workouts.isNotEmpty()) "Import this file? It has ${count(toImport.workouts.size, "workout")}. Profiles, workouts and routines are added; settings and 1RMs from the file replace the ones here."
+                else "This file has no workouts that can move to this app. Its profiles, 1RMs, PINs, routines and settings are imported.",
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold
             )
             PrimaryButton("Yes, import it", accent = true, loading = busy, onClick = {
                 scope.launch {
                     busy = true
-                    val hostOk = if (samePlatform) runCatching { gateway.importData(toImport.host!!) }.getOrDefault(false) else true
                     // From another platform: recreate its profiles by name, so their 1RMs and routine loads land on them.
                     val ids = if (samePlatform) emptyMap() else runCatching { matchLifters(gateway, toImport.lifters) }.getOrDefault(emptyMap())
+                    val hostOk = runCatching {
+                        if (samePlatform) gateway.importData(toImport.host!!)
+                        else toImport.workouts.isEmpty() || gateway.importWorkouts(
+                            toImport.workouts.map { it.copy(lifterId = ids[it.lifterId] ?: it.lifterId) }
+                        )
+                    }.getOrDefault(false)
                     val cleanOk = runCatching { store.restore(PersonalData.remap(toImport.clean, ids)) }.isSuccess
                     message = when {
                         !cleanOk -> "The file was read, but its routines, 1RMs and settings couldn't be saved."
@@ -182,6 +187,13 @@ fun DataScreen(
         }
         extras?.invoke()
     }
+}
+
+/** Everything in one file, through the system's save dialog. False when it was cancelled. */
+internal suspend fun exportPersonalData(gateway: TrainerGateway, store: CleanUiStore, files: DataFiles): Boolean {
+    val now = nowMillis()
+    val text = PersonalData.encode(store.snapshot(), gateway.dataPlatform, gateway.exportData(), now, gateway.history.first())
+    return files.save("cable-data-${formatDate(now, "yyyy-MM-dd")}.json", text)
 }
 
 private fun count(n: Int, what: String) = if (n == 1) "1 $what" else "$n ${what}s"
