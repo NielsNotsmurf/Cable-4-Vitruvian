@@ -173,6 +173,9 @@ interface TrainerGateway {
     /** Restores text from [exportData]. False when it can't be read. */
     suspend fun importData(data: String): Boolean = false
 
+    /** Adds workouts from another app; ids that are already here are skipped. False when they can't be saved. */
+    suspend fun importWorkouts(workouts: List<HistoryEntry>): Boolean = false
+
     val settings: Flow<CleanSettings>
 
     /** Saves the settings that differ from the current ones. */
