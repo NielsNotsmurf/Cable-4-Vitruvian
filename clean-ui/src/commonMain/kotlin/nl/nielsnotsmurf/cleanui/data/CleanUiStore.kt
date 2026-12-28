@@ -253,6 +253,13 @@ class CleanUiStore(
         kv.edit { it[TRECK_PROMO_DISMISSED] = true }
     }
 
+    /** When the "Cable is now in the store" notice may show again. */
+    val storeMoveNext: Flow<Long> = kv.data.map { it[STORE_MOVE_NEXT] ?: 0L }
+
+    suspend fun setStoreMoveNext(at: Long) {
+        kv.edit { it[STORE_MOVE_NEXT] = at }
+    }
+
     private fun prefixed(prefix: String): Flow<Map<String, String>> =
         kv.data.map { prefs ->
             prefs.mapNotNull { (name, value) ->
@@ -285,6 +292,7 @@ class CleanUiStore(
         private val DONATE_SNOOZE = Key<Long>("donate_snooze")
         private val DONATE_NO_EXTRA = Key<Boolean>("donate_no_extra")
         private val TRECK_PROMO_DISMISSED = Key<Boolean>("treck_promo_dismissed")
+        private val STORE_MOVE_NEXT = Key<Long>("store_move_next")
         private const val PIN_PREFIX = "pin|"
         private const val TOUR_PREFIX = "tour|"
         private const val ORM_PREFIX = "orm|"

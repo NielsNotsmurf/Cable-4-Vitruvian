@@ -3,38 +3,41 @@ package nl.nielsnotsmurf.cleanui.data
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.float
+import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import nl.nielsnotsmurf.cleanui.model.HistoryEntry
 
 /**
  * One file with a person's data, the same on Android and the web: everything in
  * [CleanUiStore] (1RMs, PINs, routines, Clean settings) plus the host's own data
  * (profiles, workouts, plans, settings) as the text the gateway gives for it.
- * The Clean part restores on any platform; the host part only on the platform that wrote it.
+ * The Clean part and the workouts restore on any platform; the host part only on the platform that wrote it.
  */
 object PersonalData {
     const val FORMAT = "cable-personal-data"
     const val VERSION = 1
     private const val LEGACY_WEB_FORMAT = "cable-web-backup"
 
-    class Parsed(val clean: Map<String, Any>, val platform: String, val host: String?) {
+    class Parsed(val clean: Map<String, Any>, val platform: String, val host: String?, val workouts: List<HistoryEntry> = emptyList()) {
         /** The profiles in the file's host part, so another platform can recreate them by name. */
         val lifters: List<FileLifter> get() = hostLifters(host)
     }
 
     class FileLifter(val id: String, val name: String, val color: Int)
 
-    fun encode(clean: Map<String, Any>, platform: String, host: String?, exportedAt: Long): String = JsonObject(
+    fun encode(clean: Map<String, Any>, platform: String, host: String?, exportedAt: Long, workouts: List<HistoryEntry> = emptyList()): String = JsonObject(
         buildMap<String, JsonElement> {
             put("format", JsonPrimitive(FORMAT))
             put("version", JsonPrimitive(VERSION))
@@ -42,6 +45,7 @@ object PersonalData {
             put("platform", JsonPrimitive(platform))
             put("clean", encodeTyped(clean))
             host?.let { put("host", JsonPrimitive(it)) }
+            put("workouts", JsonArray(workouts.map(::encodeWorkout)))
         }
     ).toString()
 
@@ -62,9 +66,47 @@ object PersonalData {
         Parsed(
             clean = decodeTyped(root["clean"]?.jsonObject ?: JsonObject(emptyMap())),
             platform = root["platform"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-            host = root["host"]?.jsonPrimitive?.contentOrNull
+            host = root["host"]?.jsonPrimitive?.contentOrNull,
+            workouts = root["workouts"]?.jsonArray.orEmpty().mapNotNull { runCatching { decodeWorkout(it.jsonObject) }.getOrNull() }
         )
     }.getOrNull()
+
+    private fun encodeWorkout(w: HistoryEntry) = JsonObject(
+        mapOf(
+            "id" to JsonPrimitive(w.id),
+            "lifterId" to JsonPrimitive(w.lifterId),
+            "exerciseId" to JsonPrimitive(w.exerciseId),
+            "exerciseName" to JsonPrimitive(w.exerciseName),
+            "timestamp" to JsonPrimitive(w.timestamp),
+            "mode" to JsonPrimitive(w.mode),
+            "sets" to JsonPrimitive(w.sets),
+            "reps" to JsonPrimitive(w.reps),
+            "topKgPerCable" to JsonPrimitive(w.topKgPerCable),
+            "durationMs" to JsonPrimitive(w.durationMs),
+            "avgHeartRate" to JsonPrimitive(w.avgHeartRate),
+            "maxHeartRate" to JsonPrimitive(w.maxHeartRate),
+            "groupId" to JsonPrimitive(w.groupId)
+        )
+    )
+
+    private fun decodeWorkout(o: JsonObject): HistoryEntry {
+        fun value(name: String) = o.getValue(name).jsonPrimitive
+        return HistoryEntry(
+            id = value("id").content,
+            lifterId = value("lifterId").content,
+            exerciseName = value("exerciseName").content,
+            timestamp = value("timestamp").long,
+            mode = value("mode").content,
+            sets = value("sets").int,
+            reps = value("reps").int,
+            topKgPerCable = value("topKgPerCable").floatOrNull,
+            durationMs = value("durationMs").long,
+            avgHeartRate = value("avgHeartRate").intOrNull,
+            maxHeartRate = value("maxHeartRate").intOrNull,
+            groupId = value("groupId").content,
+            exerciseId = value("exerciseId").content
+        )
+    }
 
     private fun hostLifters(host: String?): List<FileLifter> = runCatching {
         val root = Json.parseToJsonElement(host ?: return emptyList()).jsonObject

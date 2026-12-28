@@ -86,7 +86,8 @@ fun TodayScreen(
     onRowShown: (ExerciseCard) -> Unit,
     onDisconnect: () -> Unit = {},
     onConnect: () -> Unit = {},
-    onSimulate: (() -> Unit)? = null
+    onSimulate: (() -> Unit)? = null,
+    onStoreMove: () -> Unit = {}
 ) {
     val active = state.activeLifters.map { it.id }.toSet()
     // Ticks so the session ends on its own five hours after the last set.
@@ -130,6 +131,8 @@ fun TodayScreen(
                 }
             }
         }
+
+        Distribution.storeMove?.let { move -> item { StoreMoveCard(move, onStoreMove) } }
 
         item { TreckPromo() }
 

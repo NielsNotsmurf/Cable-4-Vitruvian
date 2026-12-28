@@ -1,6 +1,8 @@
 package nl.nielsnotsmurf.webapp
 
+import nl.nielsnotsmurf.cleanui.ui.APP_STORE_URL
 import nl.nielsnotsmurf.cleanui.ui.DONATE_URL
+import nl.nielsnotsmurf.cleanui.ui.GOOGLE_PLAY_URL
 import nl.nielsnotsmurf.cleanui.ui.SPONSOR_URL
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -76,6 +78,7 @@ fun WebIntro(onDone: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = CleanColors.Muted
             )
+            StoreLinks()
             InstallGuide()
             SectionLabel("Your data", Modifier.padding(top = 8.dp))
             Text(
@@ -87,6 +90,16 @@ fun WebIntro(onDone: () -> Unit) {
             PrimaryButton("Start", onClick = { LocalStorage[INTRO_SEEN] = nowMillis().toString(); onDone() })
         }
     }
+}
+
+/** The store app for this device, for people who are new here (they have no data to move). */
+@Composable
+private fun StoreLinks() {
+    val platform = remember { webPlatform() }
+    SectionLabel("Cable is in the app stores", Modifier.padding(top = 8.dp))
+    Text("The free app is the easiest way to train: it connects to your trainer by itself and updates on its own.", style = MaterialTheme.typography.bodyMedium)
+    if (platform != WebPlatform.ANDROID) PrimaryButton("Get it on the App Store", accent = true, onClick = { openUrl(APP_STORE_URL) })
+    if (platform != WebPlatform.IOS) PrimaryButton("Get it on Google Play", accent = true, onClick = { openUrl(GOOGLE_PLAY_URL) })
 }
 
 /** Steps for this device only, plus where the trainer and heart rate connect. */
@@ -208,10 +221,9 @@ fun WebDataExtras() {
 /** The sponsor goal for real iPhone and Play Store apps, in the intro. Settings has "Support Cable" (shared with the app). */
 @Composable
 fun AppStoreGoal() {
-    SectionLabel("Toward iPhone and Play Store apps", Modifier.padding(top = 8.dp))
+    SectionLabel("Support Cable", Modifier.padding(top = 8.dp))
     Text(
-        "Cable is free, versus €35 a month for the official app. Once donations cover about €200 (Apple's developer account at \$99 a year " +
-            "for two years, and Google Play's one-time \$25), Cable moves to TestFlight on iPhone and iPad and to the Play Store.",
+        "Cable is free, versus €35 a month for the official app. Donations pay for Apple's developer account (\$99 a year) and new features.",
         style = MaterialTheme.typography.bodyMedium
     )
     PrimaryButton("Donate on GoFundMe", accent = true, onClick = { openUrl(DONATE_URL) })

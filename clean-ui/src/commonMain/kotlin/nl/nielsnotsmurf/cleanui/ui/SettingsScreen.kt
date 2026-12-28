@@ -403,6 +403,9 @@ object Distribution {
 
     /** False in the iOS app: its canvas stops at the safe area, where the glow would show as a hard frame. */
     var edgeGlow: Boolean = true
+
+    /** Set in copies from outside the stores (GitHub APK, web page): the store to move to. Null in the store builds. */
+    var storeMove: StoreMove? = null
 }
 
 /** GitHub Sponsors, for people who use GitHub. Shown in Settings on the app and the web. */
