@@ -4,6 +4,12 @@ name: iOS App Store downloads
 # encrypted (play/stats-cert.pem) because artifacts of this repository are public.
 on:
   workflow_dispatch:
+    inputs:
+      recipient_cert:
+        description: Optional RSA recipient certificate (base64 DER; public only)
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -14,6 +20,22 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - name: Validate report recipient
+        env:
+          REPORT_RECIPIENT_CERT: ${{ inputs.recipient_cert }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cert="$RUNNER_TEMP/report-recipient.pem"
+          if [[ -n "$REPORT_RECIPIENT_CERT" ]]; then
+            [[ ${#REPORT_RECIPIENT_CERT} -le 16384 ]] || exit 1
+            printf '%s' "$REPORT_RECIPIENT_CERT" | base64 --decode | openssl x509 -inform DER -out "$cert"
+          else
+            cp play/stats-cert.pem "$cert"
+          fi
+          openssl x509 -in "$cert" -noout -checkend 0 >/dev/null
+          openssl x509 -in "$cert" -noout -text | grep -Eq 'Public Key Algorithm: rsaEncryption'
+          openssl x509 -in "$cert" -noout -text | grep -Eq 'Public-Key: \((2048|3072|4096) bit\)'
       - run: pip install "pyjwt[crypto]" requests
       - name: Fetch
         run: python3 ios-app/scripts/app-store-downloads.py "$RUNNER_TEMP/reports"
@@ -24,7 +46,7 @@ jobs:
       - name: Encrypt
         run: |
           tar -C "$RUNNER_TEMP/reports" -czf "$RUNNER_TEMP/reports.tgz" .
-          openssl cms -encrypt -binary -aes256 -outform DER -in "$RUNNER_TEMP/reports.tgz" -out reports.cms play/stats-cert.pem
+          openssl cms -encrypt -binary -aes256 -outform DER -in "$RUNNER_TEMP/reports.tgz" -out reports.cms "$RUNNER_TEMP/report-recipient.pem"
       - uses: actions/upload-artifact@v7
         with:
           name: app-store-reports-encrypted
