@@ -85,7 +85,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.savedstate.read
 import nl.nielsnotsmurf.cleanui.model.ExerciseGuide
+import kotlinx.coroutines.flow.first
 import nl.nielsnotsmurf.cleanui.data.CleanUiStore
+import nl.nielsnotsmurf.cleanui.platform.nowMillis
 import nl.nielsnotsmurf.cleanui.data.rememberCleanUiStore
 import nl.nielsnotsmurf.cleanui.gateway.TrainerGateway
 import nl.nielsnotsmurf.cleanui.theme.CleanColors
@@ -116,6 +118,7 @@ object CleanRoutes {
     const val HISTORY = "clean_history"
     const val SETTINGS = "clean_settings"
     const val DATA = "clean_data"
+    const val STORE_MOVE = "clean_store_move"
     const val ANALYTICS = "clean_analytics"
     const val SETUP = "clean_setup"
     const val ONE_REP_MAX_TEST = "clean_1rm_test"
@@ -347,10 +350,19 @@ private fun SignedInApp(
         )
     }
 
+    val promptAllowed = !tour.isRunning && live == null && (tourOffered || account.tour(me) != TourStatus.NotSeen)
+    // Copies from outside the stores ask once a week to move to the store version.
+    // Decided once per start, so closing it doesn't bring up the donation request right after.
+    val storeMove = Distribution.storeMove
+    val moveDue by produceState<Boolean?>(null) { value = storeMove != null && store.storeMoveNext.first() <= nowMillis() }
+    if (storeMove != null && moveDue == true && promptAllowed) {
+        StoreMovePrompt(storeMove, store, onOpen = { nav.navigate(CleanRoutes.STORE_MOVE) { launchSingleTop = true } })
+    }
+
     // Once a month (and after "Later"), a short donation request; never over the tour or a workout.
     DonationPrompt(
         store = rememberCleanUiStore(),
-        allowed = !Distribution.playStore && !tour.isRunning && live == null && (tourOffered || account.tour(me) != TourStatus.NotSeen)
+        allowed = !Distribution.playStore && moveDue == false && promptAllowed
     )
 
     // Phones get the tab bar at the bottom; tablets, iPads, landscape and desktop a rail on the
@@ -392,7 +404,8 @@ private fun SignedInApp(
                             onRowShown = vm::requestEstimates,
                             onDisconnect = vm::disconnectTrainer,
                             onConnect = vm::connectTrainer,
-                            onSimulate = vm::useSimulatedTrainer.takeIf { vm.canSimulate }
+                            onSimulate = vm::useSimulatedTrainer.takeIf { vm.canSimulate },
+                            onStoreMove = { nav.navigate(CleanRoutes.STORE_MOVE) }
                         )
                     }
                     composable(
@@ -447,6 +460,14 @@ private fun SignedInApp(
                             onConnect = vm::connectTrainer,
                             onSimulate = vm::useSimulatedTrainer.takeIf { vm.canSimulate }
                         )
+                    }
+                    composable(CleanRoutes.STORE_MOVE) {
+                        Column(Modifier.fillMaxSize()) {
+                            ScreenTitle("Move to the store app", onBack = { nav.popBackStack() })
+                            Distribution.storeMove?.let { move ->
+                                Box(Modifier.weight(1f)) { StoreMoveScreen(move, gateway, store) }
+                            }
+                        }
                     }
                     composable(CleanRoutes.DATA) {
                         Column(Modifier.fillMaxSize()) {

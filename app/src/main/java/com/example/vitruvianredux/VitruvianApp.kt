@@ -30,6 +30,9 @@ class VitruvianApp : Application() {
     override fun onCreate() {
         super.onCreate()
         nl.nielsnotsmurf.cleanui.ui.Distribution.playStore = BuildConfig.PLAY_STORE
+        if (!BuildConfig.PLAY_STORE) {
+            nl.nielsnotsmurf.cleanui.ui.Distribution.storeMove = nl.nielsnotsmurf.cleanui.ui.StoreMove.APK
+        }
 
         // Initialize Timber for logging
         if (BuildConfig.DEBUG) {

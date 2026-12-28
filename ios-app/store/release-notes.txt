@@ -1,3 +1,2 @@
-- Switch apps without losing your training: import and export workouts, routines and 1RMs in Settings
-- Exporting your data now works on iPhone and iPad: save it to Files or share it
+- Moving from the Android app? Import its data file in Settings and your workouts now come along
 - Small fixes
