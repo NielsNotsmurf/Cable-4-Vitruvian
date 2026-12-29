@@ -12,6 +12,14 @@ Follows docs/cable-overdracht.md. Limits checked by length. No brand names in na
 
 Category: Health & Fitness.
 
+## Product URLs
+
+- Marketing / developer website: https://cable.nielsscholtes.nl/
+- Support: https://cable.nielsscholtes.nl/faq
+- Source and issue tracker: https://github.com/NielsNotsmurf/Cable-4-Vitruvian
+- Keep the existing published app privacy policy URL until its content and store declarations are verified: https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/
+
+
 ## Images
 
 Made by `node store/maak.cjs` (output in `store/out/en/`): iPhone 6.9", 6.5" and 6.3", iPad 13", Google Play phone and the feature graphic. The App Store set is copied to `ios-app/store/`. Order: promise, loads from 1RM, live set, muscle map, workout builder, training together.
