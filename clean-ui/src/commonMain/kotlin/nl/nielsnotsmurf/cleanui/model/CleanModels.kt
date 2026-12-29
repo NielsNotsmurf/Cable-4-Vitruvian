@@ -215,6 +215,9 @@ data class CleanSettings(
     val dropSetIndex: Int = 0
 )
 
+/** How bright the trainer's lights are; [factor] scales the colour scheme's own brightness. */
+enum class LedBrightness(val label: String, val factor: Float) { NORMAL("Normal", 1f), DIM("Dim", 0.15f), OFF("Off", 0f) }
+
 /** A trainer LED colour scheme: its name and the colours it cycles through. */
 data class LedScheme(val name: String, val colorsArgb: List<Int>)
 

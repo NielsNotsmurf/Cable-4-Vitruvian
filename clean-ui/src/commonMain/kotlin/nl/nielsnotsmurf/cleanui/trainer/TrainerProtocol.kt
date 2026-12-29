@@ -1,5 +1,7 @@
 package nl.nielsnotsmurf.cleanui.trainer
 
+import nl.nielsnotsmurf.cleanui.model.LedBrightness
+
 /**
  * The Vitruvian trainer's Bluetooth protocol: the packets the app and the web app send, and
  * the parsing of what the trainer sends back. Shared so both platforms speak to the trainer
@@ -97,15 +99,19 @@ object TrainerProtocol {
         return f
     }
 
-    /** LED colours: three RGB colours (0xRRGGBB), sent twice. */
+    /** Settings' light level, applied to every colour frame. */
+    var ledBrightness: LedBrightness = LedBrightness.NORMAL
+
+    /** LED colours: three RGB colours (0xRRGGBB), sent twice. Off also sends black. */
     fun colorScheme(brightness: Float, colors: List<Int>): ByteArray {
         require(colors.size == 3) { "Color scheme must have exactly 3 colors" }
         val f = ByteArray(34)
         f.putInt(0, 0x11)
-        f.putFloat(12, brightness)
+        f.putFloat(12, brightness * ledBrightness.factor)
         var at = 16
         repeat(2) {
-            for (c in colors) {
+            for (color in colors) {
+                val c = if (ledBrightness == LedBrightness.OFF) 0 else color
                 f[at++] = (c shr 16).toByte()
                 f[at++] = (c shr 8).toByte()
                 f[at++] = c.toByte()
