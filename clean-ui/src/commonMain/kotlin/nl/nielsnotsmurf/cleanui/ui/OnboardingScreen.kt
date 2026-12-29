@@ -152,7 +152,7 @@ private fun Welcome() {
     Point("Up to 4 people", "Train together. Sets rotate between you.")
     Point("Loads from your 1RM", "Every exercise starts at a % of your own max.")
     Point("Live heart rate", "From your Garmin watch or a chest strap.")
-    Point("Private and offline", "No cloud account. Everything stays on this phone.")
+    Point("Private and offline", "No account needed. Everything stays on this device, unless you sign in to sync.")
 }
 
 @Composable

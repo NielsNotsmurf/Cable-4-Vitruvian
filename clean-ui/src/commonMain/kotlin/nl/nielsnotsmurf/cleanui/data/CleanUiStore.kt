@@ -212,6 +212,14 @@ class CleanUiStore(
     /** Saved routines (see Routines), shared by everyone on this device. */
     val routines: Flow<List<Routine>> = kv.data.map { Routines.decode(it[ROUTINES]) }
 
+    /** Changes the routines in one go, so nothing saved in between gets lost. */
+    suspend fun editRoutines(change: (List<Routine>) -> List<Routine>) {
+        kv.edit { it[ROUTINES] = Routines.encode(change(Routines.decode(it[ROUTINES]))) }
+    }
+
+    /** Fires after every change to what's stored here. */
+    val changes: Flow<Any> = kv.data
+
     suspend fun saveRoutines(routines: List<Routine>) {
         kv.edit { it[ROUTINES] = Routines.encode(routines) }
     }

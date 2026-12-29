@@ -18,6 +18,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import nl.nielsnotsmurf.cleanui.sync.SyncChanges
+import nl.nielsnotsmurf.cleanui.sync.SyncProfile
+import nl.nielsnotsmurf.cleanui.sync.SyncSnapshot
+import nl.nielsnotsmurf.cleanui.sync.SyncWorkout
 import timber.log.Timber
 import java.io.File
 import java.io.InputStream
@@ -146,6 +150,31 @@ class DataBackupManager @Inject constructor(
 
     /** The full backup as JSON text, for the Clean data export. */
     suspend fun exportJson(): String = json.encodeToString(exportAllData())
+
+    /** Profiles and workouts for cloud sync. Per-sample metrics stay on this phone. */
+    suspend fun syncSnapshot(): SyncSnapshot = withContext(Dispatchers.IO) {
+        SyncSnapshot(
+            profiles = userProfileDao.getAllProfilesSync().map { SyncProfile(it.id, it.name, it.colorInt) },
+            workouts = workoutDao.getAllSessionsSync().map { it.toSync() }
+        )
+    }
+
+    /**
+     * Stores profiles and workouts from the cloud and removes deleted workouts. A workout that's
+     * already here is left alone: this phone's row holds more than the cloud's. Deleting profiles
+     * is up to the caller, which also has to switch the active one.
+     */
+    suspend fun applySync(changes: SyncChanges) = withContext(Dispatchers.IO) {
+        changes.profiles.forEach { p ->
+            val here = userProfileDao.getById(p.id)
+            userProfileDao.insert(here?.copy(name = p.name, colorInt = p.colorArgb) ?: UserProfileEntity(id = p.id, name = p.name, colorInt = p.colorArgb))
+        }
+        changes.workouts.forEach { workoutDao.insertSessionIgnore(it.toSession()) }
+        changes.deletedWorkouts.forEach { id ->
+            workoutDao.deleteWorkout(id)
+            workoutDao.deleteHeartRateSamples(id)
+        }
+    }
 
     suspend fun saveToDownloads(backup: BackupData): Result<Uri> = withContext(Dispatchers.IO) {
         try {
@@ -392,6 +421,37 @@ class DataBackupManager @Inject constructor(
         return Result.success(result)
     }
 }
+
+// ====== Cloud sync ======
+
+/** Sets of a session, counted as in CleanUiBridge.history. */
+private fun WorkoutSessionEntity.setCount(): Int = when {
+    reps == 0 -> 1
+    workingReps > 0 -> (workingReps / reps.coerceAtLeast(1)).coerceAtLeast(1)
+    else -> 0
+}
+
+private fun WorkoutSessionEntity.toSync() = SyncWorkout(
+    id = id, lifterId = profileId, exerciseId = exerciseId.orEmpty(),
+    exerciseName = exerciseName ?: if (isJustLift) "Just Lift" else "Workout",
+    timestamp = timestamp, mode = mode, sets = setCount(),
+    reps = workingReps.takeIf { it > 0 } ?: totalReps,
+    topKg = weightPerCableKg.takeUnless { mode.contains("Echo", ignoreCase = true) },
+    durationMs = duration, groupId = routineSessionId ?: id,
+    avgHeartRate = avgHeartRate, maxHeartRate = maxHeartRate
+)
+
+private fun SyncWorkout.toSession() = WorkoutSessionEntity(
+    id = id, timestamp = timestamp, mode = mode,
+    // Target reps per set, from which setCount() finds the sets again.
+    reps = if (sets <= 1) reps else (reps / sets).coerceAtLeast(1),
+    weightPerCableKg = topKg ?: 0f, progressionKg = 0f, duration = durationMs,
+    totalReps = reps, warmupReps = 0, workingReps = reps,
+    isJustLift = exerciseId.isEmpty() && exerciseName == "Just Lift", stopAtTop = false,
+    exerciseId = exerciseId.ifEmpty { null }, exerciseName = exerciseName,
+    routineSessionId = groupId.takeIf { it != id }, profileId = lifterId,
+    avgHeartRate = avgHeartRate, maxHeartRate = maxHeartRate
+)
 
 // ====== Additional extension functions for new backup types ======
 
