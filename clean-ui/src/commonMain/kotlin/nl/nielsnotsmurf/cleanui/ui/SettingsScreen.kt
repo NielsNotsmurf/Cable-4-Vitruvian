@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import nl.nielsnotsmurf.cleanui.model.CleanSettings
+import nl.nielsnotsmurf.cleanui.model.LedBrightness
 import nl.nielsnotsmurf.cleanui.model.LedScheme
 import nl.nielsnotsmurf.cleanui.model.WeightUnit
 import nl.nielsnotsmurf.cleanui.theme.CleanColors
@@ -73,6 +75,8 @@ fun SettingsScreen(
     ledIndex: Int,
     onUpdate: ((CleanSettings) -> CleanSettings) -> Unit,
     onLedScheme: (Int) -> Unit,
+    ledBrightness: LedBrightness,
+    onLedBrightness: (LedBrightness) -> Unit,
     uiSounds: Boolean,
     onUiSounds: (Boolean) -> Unit,
     onProfiles: () -> Unit,
@@ -239,7 +243,7 @@ fun SettingsScreen(
         }
 
         if (ledSchemes.isNotEmpty()) {
-            SectionLabel("Trainer LED colour", Modifier.padding(top = 8.dp))
+            SectionLabel("Trainer lights", Modifier.padding(top = 8.dp))
             Group {
                 Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ledSchemes.forEachIndexed { i, scheme ->
@@ -259,6 +263,15 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(bottom = 10.dp)
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LedBrightness.entries.forEach { level ->
+                        FilterChip(
+                            selected = level == ledBrightness,
+                            onClick = { onLedBrightness(level) },
+                            label = { Text(level.label) }
+                        )
+                    }
+                }
             }
         }
 

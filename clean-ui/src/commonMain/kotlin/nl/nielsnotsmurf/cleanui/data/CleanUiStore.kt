@@ -1,5 +1,6 @@
 package nl.nielsnotsmurf.cleanui.data
 
+import nl.nielsnotsmurf.cleanui.model.LedBrightness
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -185,6 +186,15 @@ class CleanUiStore(
         kv.edit { it[LED_SCHEME] = index }
     }
 
+    /** The trainer's light level, stored by name. */
+    val ledBrightness: Flow<LedBrightness> = kv.data.map { p ->
+        LedBrightness.entries.firstOrNull { it.name == p[LED_BRIGHTNESS] } ?: LedBrightness.NORMAL
+    }
+
+    suspend fun setLedBrightness(level: LedBrightness) {
+        kv.edit { it[LED_BRIGHTNESS] = level.name }
+    }
+
     /** Menu and button sounds; on until switched off. */
     val uiSounds: Flow<Boolean> = kv.data.map { it[UI_SOUNDS] ?: true }
 
@@ -276,6 +286,7 @@ class CleanUiStore(
     companion object {
         private val ENABLED = Key<Boolean>("enabled")
         private val LED_SCHEME = Key<Int>("led_scheme")
+        private val LED_BRIGHTNESS = Key<String>("led_brightness")
         private val UI_SOUNDS = Key<Boolean>("ui_sounds")
         private val DEFAULT_SETS = Key<Int>("default_sets")
         private val WARMUP_REPS = Key<Int>("warmup_reps")
