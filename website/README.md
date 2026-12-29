@@ -2,6 +2,7 @@
 
 Standalone Cloudflare Worker for https://cable.nielsscholtes.nl. It uses no build dependencies, database, paid add-ons or analytics scripts. It does not replace the Android/iOS builds or the existing cable-sync Worker.
 
+- Edit `gym.js` to change the homepage virtual gym, then run `node build-gym.mjs` to refresh the embedded script in the standalone Worker. The canvas uses world-space geometry and a scroll-driven perspective camera without external libraries. Reduced-motion preferences and disabled JavaScript fall back to normal HTML.
 - Run `node test.mjs` to validate HTML routes, canonical, structured data, robots and sitemap.
 - From this directory use `npx wrangler deploy` in an authorized Cloudflare account to publish updates.
 - The ten marketing pages are server-rendered, crawlable and listed in /sitemap.xml.
