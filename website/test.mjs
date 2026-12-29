@@ -39,16 +39,16 @@ try {
   console.log('PASS: proxy path, privacy, noindex and service-worker scope');
 }finally{globalThis.fetch=savedFetch}
 const compare=await (await worker.fetch(new Request(origin+'/cable-vs-project-phoenix'))).text();
-for (const value of ['0 paid features','Optional paid cloud sync','Free + All Access','compare-status yes','compare-status paid','compare-status unknown','Core training','Tracking and group training','Data and access']) assert.ok(compare.includes(value),value);
+for (const value of ['0 paid features','$60–$300/yr','€408/yr','Coming soon','Comparison methodology','compare-status yes','compare-status paid','compare-status unknown','Core training','Tracking and group training','Data and access']) assert.ok(compare.includes(value),value);
 assert.equal((compare.match(/<th scope="row">/g)||[]).length,17);
 console.log('PASS: compact comparison, pricing and 17 core features');
-for(const word of ['✓ Free','>Paid<','>Unavailable<','>Unverified<','Available*']) assert.ok(compare.includes(word),word);
+for(const word of ['✓ Free','>€408/yr<','>$60–$300/yr<','>Coming soon<','>Unavailable<','>Unverified<','Available*']) assert.ok(compare.includes(word),word);
 console.log('PASS: explicit statuses with no legend required');
 const homepage=await (await worker.fetch(new Request(origin))).text();
-for(const word of ['gym-journey','gym-canvas','gym-training','gym-together','gym-progress','gym-free','id="support"','github.com/sponsors/NielsNotsmurf','gofundme.com/f/cable-to-the-next-level-or-start-on-a-new-community-project','src="/gym.js?v=2"'])assert.ok(homepage.includes(word),word);
+for(const word of ['gym-journey','gym-canvas','gym-phone','gym-training','gym-together','gym-progress','gym-free','id="support"','github.com/sponsors/NielsNotsmurf','gofundme.com/f/cable-to-the-next-level-or-start-on-a-new-community-project','src="/gym.js?v=3"'])assert.ok(homepage.includes(word),word);
 const gymRes=await worker.fetch(new Request(origin+'/gym.js'));
 assert.equal(gymRes.status,200);assert.ok(gymRes.headers.get('Content-Type').includes('javascript'));
-const gymSource=await gymRes.text();assert.ok(gymSource.includes('requestAnimationFrame'));assert.ok(gymSource.includes('prefers-reduced-motion'));
+const gymSource=await gymRes.text();assert.ok(gymSource.includes('requestAnimationFrame'));assert.ok(gymSource.includes('prefers-reduced-motion'));assert.ok(gymSource.includes('g.DEPTH_TEST'));assert.ok(gymSource.includes("getContext('webgl'"));
 console.log('PASS: scroll gym, donation links and reduced-motion fallback');
 const {readFileSync}=await import('node:fs');assert.equal(gymSource,readFileSync(new URL('./gym.js',import.meta.url),'utf8'),'Build embedded gym after edits');
 console.log('PASS: standalone Worker script matches the source');
