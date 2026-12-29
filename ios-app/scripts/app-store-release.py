@@ -12,7 +12,8 @@ from asc_contact import review_contact
 
 API = "https://api.appstoreconnect.apple.com/v1"
 HERE = os.path.dirname(os.path.abspath(__file__))
-SUPPORT = "https://github.com/NielsNotsmurf/Cable-4-Vitruvian"
+SUPPORT = "https://cable.nielsscholtes.nl/faq"
+MARKETING = "https://cable.nielsscholtes.nl/"
 PRIVACY = "https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/"
 def _description():
     import re
@@ -105,7 +106,7 @@ def main():
     # Version localization
     locs = call("GET", f"/appStoreVersions/{vid}/appStoreVersionLocalizations")["data"]
     attrs = {"description": DESCRIPTION, "keywords": "gym,strength,weights,resistance,routine,muscle,bluetooth,fitness,sets,logbook,amrap,heart rate",
-             "supportUrl": SUPPORT, "marketingUrl": SUPPORT,
+             "supportUrl": SUPPORT, "marketingUrl": MARKETING,
              "promotionalText": "Every weight starts from your 1RM. Pick an exercise, set the load and lift, alone or with up to four people. See which muscles you trained."}
     if VERSION != "1.0.0":  # Apple refuses it on a first version and requires it on every update
         attrs["whatsNew"] = WHATS_NEW
