@@ -1,10 +1,11 @@
 /* Cable Gym: original, dependency-free 3D projection engine. */
 (() => {
   const journey = document.querySelector('.gym-journey');
-  const canvas = journey?.querySelector('canvas');
+  let canvas = journey?.querySelector('canvas');
   if (!journey || !canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const ctx = canvas.getContext('2d', {alpha:false});
-  if (!ctx) return;
+  let gl = null, ctx = null;
+  try { gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,powerPreference:'high-performance',preserveDrawingBuffer:false}); } catch {}
+  if(!gl){ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;}
   const faces = [], signs = [];
   const color = (s) => [parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)];
   const mul = (a,b) => a.map((v,i)=>v*b[i]);
@@ -33,7 +34,7 @@
     for(let i=0;i<segments;i++){let j=(i+1)%segments;add([rings[0][i],rings[0][j],rings[1][j],rings[1][i]],hex,.75+.35*Math.cos(i*2*Math.PI/segments));}
     add(rings[0].slice().reverse(),hex,.8);add(rings[1],hex,1);
   }
-  const X=6.6,L=37,H=4.8;
+  const X=7.1,L=38,H=5.1;
   // Rubber floor in staggered square tiles, central graphite runway and red inlaid rails.
   for(let z=0;z<L;z+=2)for(let x=-X;x<X;x+=2.2){
     const k=Math.min(X,x+2.2),end=Math.min(L,z+2);
@@ -55,12 +56,22 @@
     box(0,H,z,X*2,.09,2,'#191a1c');
     if(z%4===1){
       box(0,H-.38,z,X*2,.31,.16,'#303034');
-      for(const x of [-4.25,4.25])box(x,H-.48,z,3.8,.07,.17,'#e0e2e4',true);
+      for(const x of [-4.25,4.25]){box(x,H-.48,z,3.8,.075,.22,'#202124');box(x,H-.49,z,3.56,.024,.135,'#f1f0eb',true);}
     }
-    for(const x of [-2,2])box(x,H-.25,z,.065,.09,1.9,'#90232b',true);
+    for(const x of [-1.9,1.9]){box(x,H-.24,z,.135,.11,1.985,'#313136');box(x,H-.265,z,.048,.035,1.92,'#ff3344',true);}
+    if(z>3&&z<34){
+      for(const side of [-1,1]){
+        const x=side*(X-.18);
+        if(z%6===1){box(x,.95,z,.075,2.4,1.82,'#383d43');box(x-side*.05,1.02,z,.045,2.26,1.71,'#404650');}
+        else {for(let j=0;j<8;j++)box(x,.38,z-.83+j*.235,.075,3.2,.055,'#3a3b3e');}
+      }
+    }
   }
   box(0,0,L+.08,X*2,H,.25,'#232326');
-  box(0,.35,L-.16,11,3.8,.14,'#141416');
+  box(0,.35,L-.16,11.8,4.05,.14,'#191a1d');
+  for(let x=-5.85;x<5.9;x+=.32) box(x,.38,L-.25,.048,3.94,.035,'#282a2d');
+  box(0,.56,L-.30,8.65,3.64,.065,'#101114');
+  box(0,.57,L-.35,8.6,.035,.01,'#f2303c',true);
   for(const x of [-5.6,5.6])box(x,.35,L-.28,.06,3.8,.08,'#e5252a',true);
   const environmentCount=faces.length;
   // Contact patches keep the equipment grounded while the room geometry stays behind it.
@@ -70,15 +81,21 @@
   }
   function platform(x,z,rot=false){
     contact(x,z,3.03,1.85);
-    const w=2.65,d=1.38;
+    const w=2.45,d=1.18;
     box(x,.025,z,w+.14,.12,d+.14,'#131416');
     box(x,.145,z,w,.16,d,'#333438');
-    box(x,.29,z,w-.25,.04,d-.20,'#44454a');
+    box(x,.29,z,w-.17,.04,d-.14,'#303236');
+    for(const side of [-1,1]){
+      box(x+side*(w/2-.055),.16,z,.055,.13,d-.15,'#73767a');
+      box(x,.155,z+side*(d/2-.04),w-.13,.035,.055,'#56585e');
+    }
     box(x,.22,z-d/2,.67,.055,.025,'#e5252a',true);
     for(const x2 of [x-1.08,x+1.08]){
       box(x2,.33,z,.18,.09,.25,'#77777c');
-      tube([x2,.42,z],[x2,.99,z-.20],.017,'#9b9b9f',6);
-      tube([x2-.135,1,z-.20],[x2+.135,1,z-.20],.055,'#b3b3b7',8);
+      tube([x2,.42,z],[x2,.99,z-.20],.011,'#acafb4',12);
+      tube([x2-.135,1,z-.20],[x2+.135,1,z-.20],.044,'#303237',16);
+      tube([x2-.135,1,z-.20],[x2-.10,1,z-.20],.05,'#85888d',12);
+      tube([x2+.10,1,z-.20],[x2+.135,1,z-.20],.05,'#85888d',12);
     }
     for(let k=0;k<8;k++)box(x-w/2+.24+k*.32,.337,z,.018,.006,d-.35,'#242527');
   }
@@ -130,43 +147,95 @@
   platform(-3.9,16.3);platform(3.9,17.0);bench(-4.15,18.9);bench(4.1,19.5);
   dumbbells(-5.3,13.2);dumbbells(5.3,13.2);rack(4.1,24.5);bench(3.65,26.8);
   platform(-3.8,27.15);dumbbells(-5.3,24.5);
-  // Dark wall monitor with glass bezel. Screen contents are first-party screenshots.
-  function signPlane(x,y,z,w,h,angle,paint){
-    const u=[Math.cos(angle),0,Math.sin(angle)];
-    const p=(a,b)=>[x+u[0]*a,y+b,z+u[2]*a];
-    const tile=document.createElement('canvas');tile.width=768;tile.height=384;
-    const c=tile.getContext('2d');paint(c,tile);
-    signs.push({points:[p(-w/2,h/2),p(w/2,h/2),p(w/2,-h/2),p(-w/2,-h/2)],tile,center:[x,y,z]});return tile;
-  }
-  function panel(label,subtitle,accent,src){
-    return (c,tile)=>{
-      const paint=(img)=>{
-        c.fillStyle='#111216';c.fillRect(0,0,768,384);
-        c.strokeStyle='#4b4d51';c.lineWidth=5;c.strokeRect(4,4,760,376);
-        c.fillStyle=accent;c.fillRect(34,40,47,5);
-        c.fillStyle='#d5d5d7';c.font='700 18px system-ui';c.fillText('CABLE / TRAINING',34,35);
-        if(img){const h=290,w=h*img.width/img.height;c.drawImage(img,680-w,50,w,h);}
-        c.fillStyle='#f8f8f9';c.font='800 52px system-ui';
-        label.split('|').forEach((line,i)=>c.fillText(line,34,132+i*59));
-        c.fillStyle='#a7a8ad';c.font='400 23px system-ui';c.fillText(subtitle,34,302);
-        c.fillStyle=accent;c.fillRect(34,337,120,4);
-      };paint();
-      if(src){const img=new Image();img.onload=()=>{paint(img);invalidate()};img.src=src;}
+  // No projected UI on walls: the app screenshots are regular, crisp HTML images.
+  // The gym only contains a large architectural wordmark, rendered at high resolution.
+  const tile=document.createElement('canvas');tile.width=2048;tile.height=1024;
+  const logo=tile.getContext('2d');
+  logo.fillStyle='#101114';logo.fillRect(0,0,tile.width,tile.height);
+  logo.fillStyle='#f0f0f1';logo.font='800 370px system-ui';logo.textAlign='center';logo.fillText('Cable.',1024,546);
+  logo.fillStyle='#e5252a';logo.fillRect(946,615,156,12);
+  signs.push({points:[[-4.22,4.13,L-.39],[4.22,4.13,L-.39],[4.22,.63,L-.39],[-4.22,.63,L-.39]],tile,center:[0,2.38,L-.39]});
+  // GPU triangles with material grain, proper perspective and depth testing.
+  function makeGPU(g){
+    const shader=(type,source)=>{const sh=g.createShader(type);g.shaderSource(sh,source);g.compileShader(sh);if(!g.getShaderParameter(sh,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(sh));return sh};
+    const program=(vs,fs)=>{const p=g.createProgram();g.attachShader(p,shader(g.VERTEX_SHADER,vs));g.attachShader(p,shader(g.FRAGMENT_SHADER,fs));g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p};
+    const worldVS=`
+      attribute vec3 aPos; attribute vec3 aNorm; attribute vec3 aColor;
+      attribute vec2 aMat;
+      uniform vec3 uEye; uniform vec4 uCam; uniform vec2 uScale;
+      varying vec3 vPos; varying vec3 vNormal; varying vec3 vColor; varying vec2 vMat; varying float vDepth;
+      void main(){
+        vec3 p=aPos-uEye;float f=p.x*uCam.x+p.z*uCam.y;
+        vec3 q=vec3(p.x*uCam.y-p.z*uCam.x,p.y*uCam.w-f*uCam.z,f*uCam.w+p.y*uCam.z);
+        vDepth=q.z; vPos=aPos;vNormal=aNorm;vColor=aColor;vMat=aMat;
+        gl_Position=vec4(q.x*uScale.x,q.y*uScale.y,1.003*q.z-.2003,q.z);
+      }`;
+    const worldFS=`
+      precision highp float;
+      varying vec3 vPos; varying vec3 vNormal; varying vec3 vColor; varying vec2 vMat; varying float vDepth;
+      uniform vec3 uEye;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      void main(){
+        vec3 n=normalize(vNormal);float emissive=vMat.y;
+        vec3 eye=normalize(uEye-vPos);
+        vec3 top=normalize(vec3(-.2,.94,-.25));
+        float bay=abs(mod(vPos.z+1.,4.)-2.);
+        float pool=1.0/(1.0+bay*bay*.65);
+        float diffuse=.57+max(dot(n,top),0.)*.63+pool*.28;
+        vec3 col=vColor*diffuse;
+        float stripes=sin(vPos.z*6.283*.25);
+        float redRail=exp(-abs(abs(vPos.x)-1.9)*.8)*exp(-vPos.y*.26);
+        col+=vec3(.11,.009,.018)*redRail*(.72+.28*pool)*(.35+max(n.y,0.)*.65);
+        float wallLight=exp(-abs(abs(vPos.x)-6.8)*1.3)*exp(-abs(vPos.y-4.)*1.25);
+        col+=vec3(.15,.021,.027)*wallLight;
+        float spec=pow(max(dot(n,normalize(top+eye)),0.),36.) * (.055+.11*pool);
+        col+=vec3(spec)*smoothstep(.15,.48,length(vColor));
+        // Fine material variation is attenuated in the distance to avoid aliasing.
+        float grain=(hash(floor(vPos.xz*230.+vPos.y*vec2(119.,97.)))-.5) * .028/(1.+vDepth*.075);
+        col+=grain; col*=vMat.x;
+        if(emissive>.5)col=mix(col,vColor*1.30,.92);
+        float fade=1.-exp(-max(0.,vDepth)*.016);
+        col=mix(col,vec3(.033,.035,.042),min(fade,.52));
+        gl_FragColor=vec4(clamp(col,0.,1.),1.);
+      }`;
+    const texVS=`attribute vec3 aPos;attribute vec2 aUV;uniform vec3 uEye;uniform vec4 uCam;uniform vec2 uScale;varying vec2 vUV;
+      void main(){vec3 p=aPos-uEye;float f=p.x*uCam.x+p.z*uCam.y;vec3 q=vec3(p.x*uCam.y-p.z*uCam.x,p.y*uCam.w-f*uCam.z,f*uCam.w+p.y*uCam.z);gl_Position=vec4(q.x*uScale.x,q.y*uScale.y,1.003*q.z-.2003,q.z);vUV=aUV;}`;
+    const texFS=`precision mediump float;uniform sampler2D uTex;varying vec2 vUV;void main(){gl_FragColor=texture2D(uTex,vUV);}`;
+    const wp=program(worldVS,worldFS),tp=program(texVS,texFS);
+    const raw=[];
+    for(const face of faces){
+      for(let j=1;j<face.verts.length-1;j++){
+        for(const v of [face.verts[0],face.verts[j],face.verts[j+1]])raw.push(...v,...face.normal,...face.base.map(n=>n/255),face.shade,face.glow?1:0);
+      }
+    }
+    const vb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,vb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(raw),g.STATIC_DRAW);
+    const tb=g.createBuffer(),p=signs[0].points;
+    g.bindBuffer(g.ARRAY_BUFFER,tb);g.bufferData(g.ARRAY_BUFFER,new Float32Array([...p[0],0,0,...p[1],1,0,...p[2],1,1,...p[0],0,0,...p[2],1,1,...p[3],0,1]),g.STATIC_DRAW);
+    const texture=g.createTexture();g.bindTexture(g.TEXTURE_2D,texture);
+    g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,tile);
+    g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.generateMipmap(g.TEXTURE_2D);
+    const ext=g.getExtension('EXT_texture_filter_anisotropic');if(ext)g.texParameterf(g.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,g.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    const attrib=(p,name,size,stride,offset)=>{const at=g.getAttribLocation(p,name);if(at>=0){g.enableVertexAttribArray(at);g.vertexAttribPointer(at,size,g.FLOAT,false,stride,offset);return at;}return -1};
+    const uniform=(p,name)=>g.getUniformLocation(p,name);
+    function camera(pr,pose,fovy,aspect){const [x,y,z,ya,pi]=pose;g.uniform3f(uniform(pr,'uEye'),x,y,z);g.uniform4f(uniform(pr,'uCam'),Math.sin(ya),Math.cos(ya),Math.sin(pi),Math.cos(pi));let f=1/Math.tan(fovy/2);g.uniform2f(uniform(pr,'uScale'),f/aspect,f)}
+    return (pose,fovy,aspect)=>{
+      g.viewport(0,0,g.drawingBufferWidth,g.drawingBufferHeight);g.clearColor(.033,.035,.042,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);
+      g.useProgram(wp);g.bindBuffer(g.ARRAY_BUFFER,vb);
+      const attrs=[attrib(wp,'aPos',3,44,0),attrib(wp,'aNorm',3,44,12),attrib(wp,'aColor',3,44,24),attrib(wp,'aMat',2,44,36)];
+      camera(wp,pose,fovy,aspect);g.drawArrays(g.TRIANGLES,0,raw.length/11);attrs.forEach(a=>{if(a>=0)g.disableVertexAttribArray(a)});
+      g.useProgram(tp);g.bindBuffer(g.ARRAY_BUFFER,tb);const at=[attrib(tp,'aPos',3,20,0),attrib(tp,'aUV',2,20,12)];camera(tp,pose,fovy,aspect);
+      g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,texture);g.uniform1i(uniform(tp,'uTex'),0);g.drawArrays(g.TRIANGLES,0,6);at.forEach(a=>{if(a>=0)g.disableVertexAttribArray(a)});
     };
   }
-  signPlane(6.44,2.42,8.8,3.9,1.95,-Math.PI/2,panel('TRAIN|YOUR WAY','Live load / reps / modes','#ec363c','/images/train.png'));
-  signPlane(-6.43,2.43,17.2,4.1,2.05,Math.PI/2,panel('4 LIFTERS.|ONE SESSION.','Individual loads & profiles','#ec363c','/images/welcome.png'));
-  signPlane(-6.43,2.42,27.8,4.3,2.15,Math.PI/2,panel('KNOW YOUR|PROGRESS.','History / strength / muscle map','#ec363c','/images/analytics.png'));
-  signPlane(0,2.35,L-.34,8.9,4.05,0,(c)=>{
-    c.fillStyle='#111215';c.fillRect(0,0,768,384);
-    c.strokeStyle='#2d2e31';c.lineWidth=4;c.strokeRect(2,2,764,380);
-    c.fillStyle='#f7f7f8';c.font='800 150px system-ui';c.textAlign='center';c.fillText('Cable.',384,207);
-    c.fillStyle='#eb323b';c.fillRect(350,248,68,6);
-    c.font='600 25px system-ui';c.fillStyle='#b4b4b9';c.fillText('OWN YOUR TRAINING',384,306);
-  });
+  let gpu=null;
+  if(gl){try {gpu=makeGPU(gl);canvas.dataset.renderer='webgl';}catch(err){
+    // A replacement canvas is required after successfully acquiring a WebGL context.
+    console.warn('Cable 3D GPU fallback',err);const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;gl=null;ctx=canvas.getContext('2d',{alpha:false});
+  }}
+  if(!gpu){canvas.dataset.renderer='canvas';if(!ctx)return;}
   // Scroll-driven virtual camera, damped so motion feels like a dolly.
   let W=1,Hh=1,ratio=1,target=0,position=0,frame=0,lastTime=0,visible=true;
-  const stops=[[-2.8,1.85,.1,.13,-.02],[-.45,1.7,4.7,.45,-.08],[1.3,1.88,12.5,-.4,-.08],[1.5,2.08,21.0,-.34,-.03],[0,2.05,30.5,0,.0]];
+  const stops=[[-2.4,1.75,.3,.11,-.035],[-.8,1.85,5.1,.30,-.08],[.9,1.9,13.4,-.28,-.06],[1.0,2.3,22.0,-.25,-.06],[0,2.1,30.9,0,.0]];
   const smooth=t=>t*t*(3-2*t);
   function pose(s){
     const q=clamp(s,0,stops.length-1),i=Math.min(stops.length-2,Math.floor(q)),t=smooth(q-i);
@@ -189,7 +258,9 @@
     triangle(0,1,2);triangle(0,2,3);
   }
   function render(s){
-    const [cx,cy,cz,yaw,pitch]=pose(s),sy=Math.sin(yaw),co=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+    const cameraPose=pose(s),fovy=(W/Hh<.9?85:63)*Math.PI/180;
+    if(gpu){gpu(cameraPose,fovy,W/Hh);return;}
+    const [cx,cy,cz,yaw,pitch]=cameraPose,sy=Math.sin(yaw),co=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
     const transform=p=>{const x=p[0]-cx,y=p[1]-cy,z=p[2]-cz;const forward=x*sy+z*co;return [x*co-z*sy,y*cp-forward*sp,forward*cp+y*sp]};
     const f=Hh/(2*Math.tan((W/Hh<.9?85:63)*Math.PI/360));
     ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#111215';ctx.fillRect(0,0,W,Hh);
@@ -218,14 +289,14 @@
       else if(depth<20){ctx.save();ctx.shadowBlur=8;ctx.shadowColor='rgba('+rgb.join(',')+',.42)';ctx.fill();ctx.restore();}
     }
     const shade=ctx.createRadialGradient(W*.55,Hh*.46,Math.min(W,Hh)*.12,W*.55,Hh*.46,Math.max(W,Hh)*.72);
-    shade.addColorStop(0,'rgba(5,5,7,0)');shade.addColorStop(1,'rgba(5,5,7,.43)');ctx.fillStyle=shade;ctx.fillRect(0,0,W,Hh);
+    shade.addColorStop(0,'rgba(5,5,7,0)');shade.addColorStop(1,'rgba(5,5,7,.33)');ctx.fillStyle=shade;ctx.fillRect(0,0,W,Hh);
   }
   function readScroll(){
     const rect=journey.getBoundingClientRect(),scrollLength=journey.offsetHeight-canvas.clientHeight;
     target=clamp(-rect.top/Math.max(1,scrollLength)*4,0,4);journey.style.setProperty('--gym-progress',String(target/4));journey.classList.toggle('gym-view-right',target>1.55&&target<3.55);invalidate();
   }
   function resize(){
-    const b=canvas.getBoundingClientRect();W=Math.max(1,b.width);Hh=Math.max(1,b.height);ratio=Math.min(devicePixelRatio||1,W<700?1.4:1.55,Math.sqrt(2300000/(W*Hh)));canvas.width=Math.round(W*ratio);canvas.height=Math.round(Hh*ratio);readScroll();
+    const b=canvas.getBoundingClientRect();W=Math.max(1,b.width);Hh=Math.max(1,b.height);ratio=Math.min(Math.max(1.5,devicePixelRatio||1),2.5,Math.sqrt(5500000/(W*Hh)));canvas.width=Math.round(W*ratio);canvas.height=Math.round(Hh*ratio);readScroll();
   }
   function invalidate(){if(!frame&&visible)frame=requestAnimationFrame(tick)}
   function tick(now){frame=0;const dt=Math.min(.05,(now-lastTime)/1000||.016);lastTime=now;position+=(target-position)*(1-Math.exp(-dt*9));if(Math.abs(target-position)<.002)position=target;render(position);if(position!==target)invalidate();}
