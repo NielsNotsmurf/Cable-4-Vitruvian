@@ -38,3 +38,7 @@ try {
   assert.equal(await proxy.text(),'/* app script */');
   console.log('PASS: proxy path, privacy, noindex and service-worker scope');
 }finally{globalThis.fetch=savedFetch}
+const compare=await (await worker.fetch(new Request(origin+'/cable-vs-project-phoenix'))).text();
+for (const value of ['0 paid features','Optional paid cloud sync','Free + All Access','compare-status yes','compare-status paid','compare-status unknown','Core training','Tracking and group training','Data and access']) assert.ok(compare.includes(value),value);
+assert.equal((compare.match(/<th scope="row">/g)||[]).length,17);
+console.log('PASS: compact comparison, pricing and 17 core features');
