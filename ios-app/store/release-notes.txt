@@ -1,2 +1,1 @@
-- Moving from the Android app? Import its data file in Settings and your workouts now come along
-- Small fixes
+- Trainer lights: choose Normal, Dim or Off in Settings
