@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import worker from './worker.mjs';
+const origin='https://cable.nielsscholtes.nl';
+const pages=['/','/features','/vitruvian-alternative','/vitruvian-without-subscription','/cable-vs-project-phoenix','/getting-started','/faq','/privacy'];
+for(const p of pages){
+ const response=await worker.fetch(new Request(origin+p));
+ assert.equal(response.status,200,p);
+ const html=await response.text();
+ assert.equal([...html.matchAll(/<h1>/g)].length,1,p);
+ assert.ok(html.includes('rel="canonical" href="'+origin+p+'"'),p);
+ const ld=html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/);
+ assert.ok(ld,p); JSON.parse(ld[1]);
+ console.log('PASS',p,html.length);
+}
+for (const path of ['/app','/demo']) assert.equal((await worker.fetch(new Request(origin+path))).status,301);
+assert.equal((await worker.fetch(new Request(origin+'/404'))).status,404);
+assert.equal((await worker.fetch(new Request(origin+'/faq/'))).status,301);
+const xml=await (await worker.fetch(new Request(origin+'/sitemap.xml'))).text();
+for(const p of pages)assert.ok(xml.includes('<loc>'+origin+p+'</loc>'),p);
+assert.ok((await (await worker.fetch(new Request(origin+'/robots.txt'))).text()).includes(origin+'/sitemap.xml'));
+assert.equal((await worker.fetch(new Request(origin,{method:'HEAD'}))).status,200);
+assert.equal((await worker.fetch(new Request(origin,{method:'POST'}))).status,405);
+console.log('PASS: canonical, schema, app redirects, sitemap, robots, 404, HEAD, method handling');
+const savedFetch=globalThis.fetch;
+try {
+  globalThis.fetch=async (url,options)=>{
+    assert.equal(url.origin,'https://nielsnotsmurf.github.io');
+    assert.equal(url.pathname,'/Cable-4-Vitruvian/app/pwa.js');
+    assert.ok(!options.headers.Cookie);
+    assert.ok(!options.headers.Authorization);
+    return new Response('/* app script */',{headers:{'Content-Type':'application/javascript','Set-Cookie':'should-not-leak=1'}});
+  };
+  const proxy=await worker.fetch(new Request(origin+'/app/pwa.js',{headers:{Cookie:'example=private',Authorization:'Bearer example'}}));
+  assert.equal(proxy.status,200);
+  assert.equal(proxy.headers.get('X-Robots-Tag'),'noindex');
+  assert.equal(proxy.headers.get('Service-Worker-Allowed'),'/app/');
+  assert.equal(proxy.headers.get('Set-Cookie'),null);
+  assert.equal(await proxy.text(),'/* app script */');
+  console.log('PASS: proxy path, privacy, noindex and service-worker scope');
+}finally{globalThis.fetch=savedFetch}
