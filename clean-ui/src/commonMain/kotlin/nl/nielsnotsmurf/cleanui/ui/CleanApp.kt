@@ -282,6 +282,7 @@ private fun SignedInApp(
     val settings by vm.settings.collectAsStateWithLifecycle()
     val heartRate by vm.heartRate.collectAsStateWithLifecycle()
     val ledScheme by vm.ledScheme.collectAsStateWithLifecycle()
+    val ledBrightness by vm.ledBrightness.collectAsStateWithLifecycle()
     val uiSounds by vm.uiSounds.collectAsStateWithLifecycle()
     val livePercent by vm.livePercent.collectAsStateWithLifecycle()
     val liveOneRepMaxUpdate by vm.liveOneRepMaxUpdate.collectAsStateWithLifecycle()
@@ -442,6 +443,8 @@ private fun SignedInApp(
                             ledIndex = ledScheme,
                             onUpdate = vm::updateSettings,
                             onLedScheme = vm::setLedScheme,
+                            ledBrightness = ledBrightness,
+                            onLedBrightness = vm::setLedBrightness,
                             uiSounds = uiSounds,
                             onUiSounds = vm::setUiSounds,
                             onProfiles = { nav.navigate(CleanRoutes.PROFILES) },

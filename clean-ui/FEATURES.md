@@ -77,6 +77,7 @@ Android status:
 | Workout beeps, haptics | Settings | Settings | Clean (beeps; the app has no haptics setting) |
 | Show exercise videos | Settings | Settings | Clean |
 | LED colour scheme | Settings | Settings → LED colour (remembered, and the app takes on the colour) | Clean |
+| Trainer lights: normal, dim or off (sent again on every connect) | — (new) | Settings → Trainer lights | Clean |
 | App accent, centre Train button and a faint edge glow in the LED colour (orange until one is picked) | — (new) | Everywhere | Clean |
 | Theme light / dark / system | Settings | Settings → Theme | Not yet (Clean is light only) |
 | Export and import (profiles, workouts, routines, 1RMs, settings; delete all workouts) | Settings | Settings → Data → Export and import | Clean (the classic "More settings" screen is gone) |

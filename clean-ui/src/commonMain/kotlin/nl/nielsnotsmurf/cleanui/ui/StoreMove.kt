@@ -72,7 +72,20 @@ enum class StoreMove(val store: String, val url: String, val backUpFirst: Boolea
             "Install Cable from Google Play and open it.",
             "In the new app, go to Settings, Export and import, tap Import data and pick your file. Then choose your own profile under Who's training."
         )
-    )
+    ),
+    /** A computer: the app goes on a phone or tablet, so both stores are offered. */
+    WEB_DESKTOP(
+        "the App Store", APP_STORE_URL, false,
+        listOf(
+            "Export your data with the button below. The file lands in Downloads.",
+            "Send the cable-data file to your phone or tablet, for example by email or a cloud drive.",
+            "Install Cable there from the App Store or Google Play and open it.",
+            "In the new app, go to Settings, Export and import, tap Import data and pick your file. Then choose your own profile under Who's training."
+        )
+    );
+
+    /** The name in the notices. */
+    val where: String get() = if (this == WEB_DESKTOP) "the App Store and Google Play" else store
 }
 
 private const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
@@ -93,10 +106,14 @@ fun StoreMovePrompt(move: StoreMove, store: CleanUiStore, onOpen: () -> Unit) {
         onDismissRequest = ::close,
         modifier = Modifier.clickSounds(),
         containerColor = CleanColors.Background,
-        title = { Text("Cable is now in ${move.store}") },
+        title = { Text("Cable is now in ${move.where}") },
         text = {
             Text(
-                "Switch to the ${if (move == StoreMove.WEB_IPHONE) "App Store" else "Google Play"} version: still free, and it updates by itself. " +
+                "Switch to the ${when (move) {
+                    StoreMove.WEB_IPHONE -> "App Store version"
+                    StoreMove.WEB_DESKTOP -> "app on your phone or tablet"
+                    else -> "Google Play version"
+                }}: still free, and it updates by itself. " +
                     "Your workouts, routines and 1RMs can come along. We'll show you how, step by step."
             )
         },
@@ -121,7 +138,7 @@ fun StoreMoveCard(move: StoreMove, onOpen: () -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text("Cable is now in ${move.store}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text("Cable is now in ${move.where}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text("Tap to switch and take your data along.", style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -169,6 +186,7 @@ fun StoreMoveScreen(move: StoreMove, gateway: TrainerGateway, store: CleanUiStor
             enabled = exported || !move.backUpFirst,
             onClick = { uriHandler.openUri(move.url) }
         )
+        if (move == StoreMove.WEB_DESKTOP) PrimaryButton("Open Google Play", accent = exported, onClick = { uriHandler.openUri(GOOGLE_PLAY_URL) })
         if (move.backUpFirst && !exported) Text("Opens after you've exported your data.", style = MaterialTheme.typography.bodySmall)
     }
 }
