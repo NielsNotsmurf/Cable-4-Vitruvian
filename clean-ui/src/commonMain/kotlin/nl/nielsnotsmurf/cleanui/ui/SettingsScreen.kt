@@ -290,6 +290,7 @@ fun SettingsScreen(
             LinkRow("Heart rate setup", "Broadcast from a Garmin watch, or use a chest strap", { showHeartRateGuide = true })
             val feedbackUrl = rememberFeedbackUrl()
             val uriHandler = LocalUriHandler.current
+            LinkRow("Cable website", "Features, downloads and help", { uriHandler.openUri(WEBSITE_URL) })
             LinkRow("Send feedback", "Report a problem or share an idea on GitHub", {
                 uriHandler.openUri(feedbackUrl)
             })
@@ -405,6 +406,9 @@ private fun LinkRow(title: String, subtitle: String, onClick: () -> Unit) {
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = CleanColors.Muted)
     }
 }
+
+/** Public website for the Cable project. */
+const val WEBSITE_URL = "https://cable.nielsscholtes.nl/"
 
 /** The privacy policy, hosted on GitHub Pages (docs/privacy). Linked from Settings and the Play listing. */
 const val PRIVACY_URL = "https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/"
