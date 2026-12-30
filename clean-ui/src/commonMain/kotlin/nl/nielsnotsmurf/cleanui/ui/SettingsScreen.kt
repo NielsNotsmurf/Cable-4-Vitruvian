@@ -290,6 +290,7 @@ fun SettingsScreen(
             LinkRow("Heart rate setup", "Broadcast from a Garmin watch, or use a chest strap", { showHeartRateGuide = true })
             val feedbackUrl = rememberFeedbackUrl()
             val uriHandler = LocalUriHandler.current
+            LinkRow("Help and support", "Answers and contact on the Cable website", { uriHandler.openUri(SUPPORT_URL) })
             LinkRow("Send feedback", "Report a problem or share an idea on GitHub", {
                 uriHandler.openUri(feedbackUrl)
             })
@@ -408,8 +409,11 @@ private fun LinkRow(title: String, subtitle: String, onClick: () -> Unit) {
     }
 }
 
-/** The privacy policy, hosted on GitHub Pages (docs/privacy). Linked from Settings and the Play listing. */
-const val PRIVACY_URL = "https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/"
+/** Help and contact on the Cable website (website/worker.mjs). This page has no donation links, as Google Play requires. */
+const val SUPPORT_URL = "https://cable.nielsscholtes.nl/support"
+
+/** The privacy policy, on the Cable website (website/worker.mjs). Linked from Settings and the Play listing. */
+const val PRIVACY_URL = "https://cable.nielsscholtes.nl/privacy"
 
 /** Where this build is installed from. The Android app sets it at start-up from BuildConfig. */
 object Distribution {
