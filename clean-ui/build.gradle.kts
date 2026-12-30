@@ -41,7 +41,17 @@ kotlin {
         }
     }
 
+    // Cloud sync lives in a private repository. Our own builds check it out into cable-sync/;
+    // without it the app is complete, only without "Sync between devices".
+    val sync = rootDir.resolve("cable-sync/app")
     sourceSets {
+        if (sync.isDirectory) {
+            listOf("commonMain", "androidMain", "wasmJsMain", "commonTest").forEach {
+                getByName(it).kotlin.srcDir(sync.resolve("$it/kotlin"))
+            }
+        } else {
+            commonMain { kotlin.srcDir("src/noSync/kotlin") }
+        }
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)

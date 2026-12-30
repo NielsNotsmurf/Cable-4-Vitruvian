@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import worker from './worker.mjs';
 const origin='https://cable.nielsscholtes.nl';
-const pages=['/','/features','/vitruvian-alternative','/vitruvian-without-subscription','/cable-vs-project-phoenix','/getting-started','/faq','/privacy','/support','/delete-data','/about','/other-projects'];
+const pages=['/','/features','/vitruvian-alternative','/vitruvian-without-subscription','/cable-vs-project-phoenix','/getting-started','/faq','/privacy','/support','/delete-data','/move','/about','/other-projects'];
 for(const p of pages){
  const response=await worker.fetch(new Request(origin+p));
  assert.equal(response.status,200,p);

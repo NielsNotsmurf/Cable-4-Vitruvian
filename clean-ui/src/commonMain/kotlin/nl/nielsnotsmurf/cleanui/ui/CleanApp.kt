@@ -90,6 +90,9 @@ import nl.nielsnotsmurf.cleanui.data.CleanUiStore
 import nl.nielsnotsmurf.cleanui.platform.nowMillis
 import nl.nielsnotsmurf.cleanui.data.rememberCleanUiStore
 import nl.nielsnotsmurf.cleanui.gateway.TrainerGateway
+import nl.nielsnotsmurf.cleanui.sync.CLOUD_SYNC
+import nl.nielsnotsmurf.cleanui.sync.CloudSync
+import nl.nielsnotsmurf.cleanui.sync.rememberCloudSync
 import nl.nielsnotsmurf.cleanui.theme.CleanColors
 import nl.nielsnotsmurf.cleanui.theme.CleanTheme
 import nl.nielsnotsmurf.cleanui.ui.components.cables
@@ -118,6 +121,7 @@ object CleanRoutes {
     const val HISTORY = "clean_history"
     const val SETTINGS = "clean_settings"
     const val DATA = "clean_data"
+    const val SYNC = "clean_sync"
     const val STORE_MOVE = "clean_store_move"
     const val ANALYTICS = "clean_analytics"
     const val SETUP = "clean_setup"
@@ -174,6 +178,18 @@ fun CleanApp(
     val state by vm.state.collectAsStateWithLifecycle()
     val account by vm.account.collectAsStateWithLifecycle()
     val tour = remember { TourController() }
+    val cloud = rememberCloudSync(store, gateway)
+    LaunchedEffect(cloud) { cloud.run() }
+    // Onboarding: bringing in existing data instead of starting fresh.
+    var restoreBy by rememberSaveable { mutableStateOf<RestoreBy?>(null) }
+    if (restoreBy == RestoreBy.ACCOUNT) LaunchedEffect(cloud) {
+        val before = gateway.lifters.first().map { it.id }.toSet()
+        cloud.status.first { it.email != null && it.lastSyncAt != null && !it.syncing }
+        // An account without data: just carry on with the onboarding.
+        val found = gateway.history.first().isNotEmpty() || gateway.lifters.first().any { it.id !in before }
+        restoreBy = null
+        if (found) vm.finishRestore()
+    }
     // Heart rate pairing for one lifter, opened from Profiles, Settings or onboarding.
     var heartRateFor by rememberSaveable { mutableStateOf<String?>(null) }
     // A PIN to type before something happens to a protected profile.
@@ -193,6 +209,14 @@ fun CleanApp(
                 when {
                     // Storage not read yet: blank for a moment beats a flash of the wrong screen.
                     a == null -> Unit
+                    !a.onboarded && restoreBy != null -> Column(Modifier.fillMaxSize()) {
+                        PlatformBackHandler(enabled = true) { restoreBy = null }
+                        ScreenTitle(if (restoreBy == RestoreBy.FILE) "Import existing data" else "Sign in", onBack = { restoreBy = null })
+                        Box(Modifier.weight(1f)) {
+                            if (restoreBy == RestoreBy.FILE) DataScreen(gateway = gateway, store = store, onImported = vm::finishRestore)
+                            else CloudSyncScreen(cloud)
+                        }
+                    }
                     !a.onboarded -> OnboardingScreen(
                         state = state,
                         account = a,
@@ -200,6 +224,8 @@ fun CleanApp(
                         checkPin = vm::checkPin,
                         onSetPin = vm::setPin,
                         onPairHeartRate = if (heartRateContent != null) ({ heartRateFor = it }) else null,
+                        onImport = { restoreBy = RestoreBy.FILE },
+                        onSignIn = if (CLOUD_SYNC) ({ restoreBy = RestoreBy.ACCOUNT }) else null,
                         onFinish = { id, takeTour ->
                             vm.finishOnboarding(id)
                             if (takeTour) tour.start() else vm.setTourStatus(id, done = false)
@@ -226,6 +252,7 @@ fun CleanApp(
                             justLiftContent = justLiftContent,
                             classicContent = classicContent,
                             store = store,
+                            cloud = cloud,
                             dataExtras = dataExtras
                         )
                     }
@@ -253,6 +280,8 @@ fun CleanApp(
     }
 }
 
+private enum class RestoreBy { FILE, ACCOUNT }
+
 /** Something to do once [lifterId]'s PIN has been typed. */
 private class PinRequest(val lifterId: String, val reason: String, val action: () -> Unit)
 
@@ -271,8 +300,10 @@ private fun SignedInApp(
     justLiftContent: @Composable (NavController) -> Unit,
     classicContent: @Composable (ClassicScreen, NavController) -> Unit,
     store: CleanUiStore,
+    cloud: CloudSync,
     dataExtras: (@Composable () -> Unit)?
 ) {
+    val sync by cloud.status.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val setup by vm.setup.collectAsStateWithLifecycle()
     val test by vm.test.collectAsStateWithLifecycle()
@@ -456,6 +487,8 @@ private fun SignedInApp(
                             onStartTour = tour::start,
                             onPairHeartRate = onHeartRate,
                             onData = { nav.navigate(CleanRoutes.DATA) },
+                            sync = sync,
+                            onSync = { nav.navigate(CleanRoutes.SYNC) },
                             onConnectionLogs = { nav.navigate(ClassicScreen.CONNECTION_LOGS.route) },
                             onProtocolTester = { nav.navigate(ClassicScreen.PROTOCOL_TESTER.route) },
                             onSwitchToClassic = vm::switchToClassic,
@@ -468,14 +501,20 @@ private fun SignedInApp(
                         Column(Modifier.fillMaxSize()) {
                             ScreenTitle("Move to the store app", onBack = { nav.popBackStack() })
                             Distribution.storeMove?.let { move ->
-                                Box(Modifier.weight(1f)) { StoreMoveScreen(move, gateway, store) }
+                                Box(Modifier.weight(1f)) { StoreMoveScreen(move, gateway, store, synced = sync.email != null && sync.lastSyncAt != null && sync.problem == null, onSync = { nav.navigate(CleanRoutes.SYNC) }) }
                             }
                         }
                     }
                     composable(CleanRoutes.DATA) {
                         Column(Modifier.fillMaxSize()) {
                             ScreenTitle("Your data", onBack = { nav.popBackStack() })
-                            Box(Modifier.weight(1f)) { DataScreen(gateway = gateway, store = store, extras = dataExtras) }
+                            Box(Modifier.weight(1f)) { DataScreen(gateway = gateway, store = store, synced = sync.email != null, extras = dataExtras) }
+                        }
+                    }
+                    composable(CleanRoutes.SYNC) {
+                        Column(Modifier.fillMaxSize()) {
+                            ScreenTitle("Sync between devices", onBack = { nav.popBackStack() })
+                            Box(Modifier.weight(1f)) { CloudSyncScreen(cloud) }
                         }
                     }
                     composable(CleanRoutes.PROFILES) {
