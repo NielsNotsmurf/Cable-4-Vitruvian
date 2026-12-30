@@ -33,7 +33,9 @@ import nl.nielsnotsmurf.cleanui.logic.Progression
 import nl.nielsnotsmurf.cleanui.logic.ExerciseSettings
 import nl.nielsnotsmurf.cleanui.logic.Routine
 import nl.nielsnotsmurf.cleanui.logic.Routines
+import nl.nielsnotsmurf.cleanui.model.LedBrightness
 import nl.nielsnotsmurf.cleanui.model.LivePhase
+import nl.nielsnotsmurf.cleanui.trainer.TrainerProtocol
 import nl.nielsnotsmurf.cleanui.model.LiveWorkout
 import nl.nielsnotsmurf.cleanui.platform.formatDate
 import kotlinx.coroutines.sync.Mutex
@@ -244,6 +246,13 @@ class CleanViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, -1)
 
     /** Menu and button sounds (Settings). */
+    val ledBrightness: StateFlow<LedBrightness> = store.ledBrightness
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LedBrightness.NORMAL)
+
+    fun setLedBrightness(level: LedBrightness) {
+        viewModelScope.launch { store.setLedBrightness(level) }
+    }
+
     val uiSounds: StateFlow<Boolean> = store.uiSounds.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     fun setUiSounds(on: Boolean) {
@@ -253,6 +262,22 @@ class CleanViewModel(
     init {
         viewModelScope.launch { uiSounds.collect { CleanSounds.uiEnabled = it } }
         viewModelScope.launch { gateway.settings.collect { CleanSounds.workoutEnabled = it.beeps } }
+        // The trainer forgets colour and light level, so send them again on every connect.
+        viewModelScope.launch {
+            var changed = false
+            combine(
+                store.ledScheme,
+                store.ledBrightness,
+                gateway.connection.map { it is TrainerConnection.Connected }.distinctUntilChanged()
+            ) { scheme, level, connected -> Triple(scheme, level, connected) }
+                .distinctUntilChanged()
+                .collect { (scheme, level, connected) ->
+                    TrainerProtocol.ledBrightness = level
+                    // Back to Normal must be sent too, but an untouched trainer is left alone.
+                    if (level != LedBrightness.NORMAL) changed = true
+                    if (connected && (scheme != null || changed)) gateway.setLedScheme(scheme ?: 0)
+                }
+        }
         // The app's accent follows the LED colour.
         viewModelScope.launch {
             ledScheme.collect { i ->
@@ -263,6 +288,7 @@ class CleanViewModel(
     }
 
     fun setLedScheme(index: Int) {
+        TrainerProtocol.ledBrightness = ledBrightness.value
         gateway.setLedScheme(index)
         viewModelScope.launch { store.setLedScheme(index) }
     }

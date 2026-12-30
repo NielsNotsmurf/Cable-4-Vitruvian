@@ -109,7 +109,7 @@ clickable web version with a simulated trainer and example lifters. Nothing to i
 | Tablets and computers | From 600 dp wide the tabs become a rail on the left and screens stay readable. |
 | Clean layout | The default screens, built in `:clean-ui`; [clean-ui/FEATURES.md](clean-ui/FEATURES.md) maps every feature to its code. |
 | Theme | Black and white, light and dark mode. |
-| Settings | Account, People, Training, Sound and video, Trainer LED colour, Help, Data, and a folded-away Advanced (connection logs, protocol tester, classic layout). |
+| Settings | Account, People, Training, Sound and video, Trainer lights (colour; normal, dim or off), Help, Data, and a folded-away Advanced (connection logs, protocol tester, classic layout). |
 
 ## Install
 
