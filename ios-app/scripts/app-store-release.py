@@ -2,7 +2,7 @@
 """Prepare the App Store listing for Cable and submit it for review via the App Store Connect API.
 
 Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUILD (build number = run number of "iOS TestFlight").
-Optional: BUNDLE_ID, VERSION, SUBMIT (1 submits; default 0 fills in the draft and checks that it is complete),
+Optional: LINKS_ONLY (1 only updates the website, support and privacy links), BUNDLE_ID, VERSION, SUBMIT (1 submits; default 0 fills in the draft and checks that it is complete),
 REVIEW_FIRST/LAST/EMAIL/PHONE (else the contact already saved in App Store Connect is reused).
 Idempotent. Exits non-zero when Apple refuses the submission. Results are also GitHub annotations.
 """
@@ -12,9 +12,9 @@ from asc_contact import review_contact
 
 API = "https://api.appstoreconnect.apple.com/v1"
 HERE = os.path.dirname(os.path.abspath(__file__))
-SUPPORT = "https://cable.nielsscholtes.nl/faq"
+SUPPORT = "https://cable.nielsscholtes.nl/support"
 MARKETING = "https://cable.nielsscholtes.nl/"
-PRIVACY = "https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/"
+PRIVACY = "https://cable.nielsscholtes.nl/privacy"
 def _description():
     import re
     html = open(os.path.join(HERE, "..", "..", "fastlane", "metadata", "android", "en-US", "full_description.txt")).read()
@@ -83,6 +83,8 @@ def note(level, msg):
 def main():
     bundle = os.environ.get("BUNDLE_ID", "nl.nielsnotsmurf.cable")
     app = call("GET", f"/apps?filter[bundleId]={bundle}")["data"][0]["id"]
+    if os.environ.get("LINKS_ONLY") == "1":
+        return links(app)
     number = os.environ["BUILD"]
     b = call("GET", f"/builds?filter[app]={app}&filter[version]={number}&filter[processingState]=VALID&limit=1")["data"]
     if not b:
@@ -209,6 +211,21 @@ def main():
         return note("notice", f"Draft with build {number} is complete and ready to submit. Not submitted.")
     r = call("PATCH", f"/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"], "attributes": {"submitted": True}}})
     note("notice", f"Submitted build {number} for App Review, state {r['data']['attributes'].get('state')}")
+
+
+def links(app):
+    """Only the website, support and privacy links, on every version Apple lets us edit. Nothing is submitted."""
+    for v in call("GET", f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=3")["data"]:
+        for l in call("GET", f"/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]:
+            for key, url in (("supportUrl", SUPPORT), ("marketingUrl", MARKETING)):
+                r = l["attributes"].get(key) == url or call("PATCH", f"/appStoreVersionLocalizations/{l['id']}", {"data": {
+                    "type": "appStoreVersionLocalizations", "id": l["id"], "attributes": {key: url}}}, soft=True)
+                note("notice", f"{v['attributes']['versionString']} {v['attributes']['appStoreState']} {key}: {'ok' if r else 'refused'}")
+    for i in call("GET", f"/apps/{app}/appInfos")["data"]:
+        for l in call("GET", f"/appInfos/{i['id']}/appInfoLocalizations")["data"]:
+            r = l["attributes"].get("privacyPolicyUrl") == PRIVACY or call("PATCH", f"/appInfoLocalizations/{l['id']}", {"data": {
+                "type": "appInfoLocalizations", "id": l["id"], "attributes": {"privacyPolicyUrl": PRIVACY}}}, soft=True)
+            note("notice", f"App info {i['attributes'].get('state')} privacyPolicyUrl: {'ok' if r else 'refused'}")
 
 
 def free_everywhere(app):

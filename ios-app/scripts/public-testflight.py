@@ -12,7 +12,7 @@ from asc_contact import review_contact
 API = "https://api.appstoreconnect.apple.com/v1"
 GROUP = "Public"
 REPO = "https://github.com/NielsNotsmurf/Cable-4-Vitruvian"
-PRIVACY = "https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/"
+PRIVACY = "https://cable.nielsscholtes.nl/privacy"
 DESCRIPTION = ("Cable is a free, unofficial workout app for the Vitruvian V-Form and Trainer+. Load by % of your 1RM, train with up to "
                "four people and see which muscles you trained. No trainer nearby? Use Simulate. "
                "Not affiliated with Vitruvian. Feedback: " + REPO + "/issues")
@@ -63,7 +63,7 @@ def main():
 
     # Beta app details (needed for external testing)
     primary = call("GET", f"/apps/{app}")["data"]["attributes"].get("primaryLocale") or "en-US"
-    about = {"description": DESCRIPTION, "marketingUrl": REPO, "privacyPolicyUrl": PRIVACY}
+    about = {"description": DESCRIPTION, "marketingUrl": "https://cable.nielsscholtes.nl/", "privacyPolicyUrl": PRIVACY}
     locs = call("GET", f"/apps/{app}/betaAppLocalizations")["data"]
     # Testers see the feedback address, so only reuse one that is already public to testers: here or in TRECK.
     mail = next((l["attributes"]["feedbackEmail"] for l in locs if l["attributes"].get("feedbackEmail")), None)
