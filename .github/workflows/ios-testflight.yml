@@ -25,10 +25,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - name: Build the web app
         run: ./gradlew --no-daemon :web-app:wasmJsBrowserDistribution
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web-dist
           path: web-app/build/dist/wasmJs/productionExecutable
@@ -40,13 +40,13 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: web-dist
           path: ios-app/www
       - name: Drop source maps
         run: rm -f ios-app/www/*.map
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Use the newest Xcode 26 (Apple requires the iOS 26 SDK for uploads)
