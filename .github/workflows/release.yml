@@ -32,7 +32,7 @@ concurrency:
 
 env:
   # Bump the prefix by hand for a bigger version jump; the build number is added by CI.
-  VERSION_PREFIX: "2.0"
+  VERSION_PREFIX: "2.1"
 
 jobs:
   release:

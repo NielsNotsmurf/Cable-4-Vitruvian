@@ -53,7 +53,7 @@ jobs:
         run: |
           # Play has its own versionCode line, well above the GitHub APKs (200 + run).
           echo "APP_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-          echo "APP_VERSION_NAME=2.0.${GITHUB_RUN_NUMBER}-play" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=2.1.${GITHUB_RUN_NUMBER}-play" >> "$GITHUB_ENV"
 
       - name: Restore upload key
         env:
