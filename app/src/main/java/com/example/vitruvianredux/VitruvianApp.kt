@@ -31,7 +31,8 @@ class VitruvianApp : Application() {
         super.onCreate()
         nl.nielsnotsmurf.cleanui.ui.Distribution.playStore = BuildConfig.PLAY_STORE
         if (!BuildConfig.PLAY_STORE) {
-            nl.nielsnotsmurf.cleanui.ui.Distribution.storeMove = nl.nielsnotsmurf.cleanui.ui.StoreMove.APK
+            // Off until Google Play and the App Store offer 2.1 / 1.3.0, so that moving really works (Niels, 2026-12-30). Then restore:
+            // nl.nielsnotsmurf.cleanui.ui.Distribution.storeMove = nl.nielsnotsmurf.cleanui.ui.StoreMove.APK
         }
 
         // Initialize Timber for logging
