@@ -7,6 +7,10 @@ on:
       build:
         description: "Build number (the run number of iOS TestFlight)"
         required: true
+      links_only:
+        description: "Only update the website, support and privacy links"
+        type: boolean
+        default: false
       submit:
         description: "Submit for App Review (off: fill in the draft and check it)"
         type: boolean
@@ -26,6 +30,7 @@ jobs:
         run: python3 ios-app/scripts/app-store-release.py
         env:
           BUILD: ${{ inputs.build }}
+          LINKS_ONLY: ${{ inputs.links_only && '1' || '0' }}
           SUBMIT: ${{ inputs.submit && '1' || '0' }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
