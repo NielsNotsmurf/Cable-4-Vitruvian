@@ -14,6 +14,8 @@
 
 <h1 align="center">Cable: free app for the Vitruvian Trainer+ &amp; V-Form</h1>
 
+<p align="center"><a href="https://cable.nielsscholtes.nl/"><strong>cable.nielsscholtes.nl — the official website of the independent Cable project</strong></a></p>
+
 <p align="center">
   <b>Cable: an unofficial app for the Vitruvian V-Form &amp; Trainer+.</b><br>
   Train without a subscription. Not affiliated with Vitruvian.<br>
@@ -27,7 +29,7 @@
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="#web-app-beta-iphone-ipad-and-any-browser">Web app (beta)</a> · <a href="https://nielsnotsmurf.github.io/Cable-4-Vitruvian/demo/">Live demo</a> · <a href="#features">Features</a> · <a href="#changelog">Changelog</a> · <a href="https://github.com/NielsNotsmurf/Cable-4-Vitruvian/issues/new?template=feedback.yml">Feedback</a>
+  <a href="https://cable.nielsscholtes.nl/">Website</a> · <a href="#install">Install</a> · <a href="#web-app-beta-iphone-ipad-and-any-browser">Web app (beta)</a> · <a href="https://nielsnotsmurf.github.io/Cable-4-Vitruvian/demo/">Live demo</a> · <a href="#features">Features</a> · <a href="#changelog">Changelog</a> · <a href="https://github.com/NielsNotsmurf/Cable-4-Vitruvian/issues/new?template=feedback.yml">Feedback</a>
 </p>
 
 > [!NOTE]
@@ -39,6 +41,17 @@
 > [!TIP]
 > **Cable is live in the [App Store](https://apps.apple.com/app/id6847104797) and on [Google Play](https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable).**
 > For iPhone, iPad and Android.
+
+## Cable website
+
+Visit [cable.nielsscholtes.nl](https://cable.nielsscholtes.nl/) to discover Cable, the free, open-source alternative to the Vitruvian app for Trainer+ and V-Form. The site includes:
+
+- [Cable features and workout modes](https://cable.nielsscholtes.nl/features)
+- [Cable vs. Project Phoenix vs. the official Vitruvian app](https://cable.nielsscholtes.nl/cable-vs-project-phoenix)
+- [Installation and getting started](https://cable.nielsscholtes.nl/getting-started) · [Frequently asked questions](https://cable.nielsscholtes.nl/faq)
+- [Mission, vision and open-source origins](https://cable.nielsscholtes.nl/about) · [Support Cable](https://cable.nielsscholtes.nl/#support)
+
+The native apps remain free to use; neither Cable nor its website is affiliated with Vitruvian.
 
 ## Why Cable
 

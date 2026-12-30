@@ -6,7 +6,7 @@ Alles wat de app en de web-app nodig hebben voor Google Play, plus wat alleen ji
 
 | Onderwerp | Hoe |
 |---|---|
-| Privacybeleid | `docs/privacy/index.html`, live op https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/. Gelinkt in Instellingen > Help (app en web, gedeelde clean-ui). |
+| Privacybeleid | `website/worker.mjs`, live op https://cable.nielsscholtes.nl/privacy. Gelinkt in Instellingen > Help (app en web, gedeelde clean-ui). |
 | Oefenvideo's | De officiële Vitruvian-video's (Mux) worden nergens meer getoond (app, web, 1RM-test). In plaats daarvan een eigen demo: het lichaamsfiguur met het getrainde deel dat pulseert, plus de spieren. `ExerciseGuide.videoUrl` blijft bestaan voor eigen clips later. Mux is uit de web-CSP gehaald. |
 | Betalingen | Play staat externe betaal-/donatielinks niet toe. De Play-build (`-Pplay=true`) verbergt Prijs, GoFundMe, GitHub Sponsors en de maandelijkse donatievraag. GitHub-APK en web houden ze. |
 | Klassieke layout | Speelt nog de oude video's af, dus verborgen in de Play-build. |
@@ -21,7 +21,7 @@ Alles wat de app en de web-app nodig hebben voor Google Play, plus wat alleen ji
 1. **App aanmaken**: naam `Cable`, gratis, type App, categorie *Health & Fitness*.
 2. **Play App Signing** aanzetten en de huidige sleutel (`phoenix-release.jks`) als *upload key* gebruiken.
    Let op: Play ondertekent met een eigen sleutel, dus de Play-versie en de GitHub-APK kunnen niet over elkaar heen worden geïnstalleerd (zelfde app-ID). Bestaande gebruikers: eerst backup maken, dan wisselen.
-3. **Privacy policy URL**: https://nielsnotsmurf.github.io/Cable-4-Vitruvian/privacy/
+3. **Privacy policy URL**: https://cable.nielsscholtes.nl/privacy. Data verwijderen: https://cable.nielsscholtes.nl/delete-data
 4. **Data safety** (zie hieronder).
 5. **Health apps declaration**: *Fitness* (krachttraining) en *hartslag via Bluetooth-sensor*; geen Health Connect, geen medisch hulpmiddel.
 6. **Foreground service declaration**: type `connectedDevice`. Uitleg: "Houdt de Bluetooth-verbinding met de Vitruvian-trainer actief tijdens een workout terwijl het scherm uit is." Voeg een korte schermopname toe (workout starten, scherm uit, trainer blijft tellen).
