@@ -40,7 +40,7 @@ import nl.nielsnotsmurf.cleanui.ui.components.SectionLabel
 
 const val APP_STORE_URL = "https://apps.apple.com/app/id6847104797"
 /** The same steps on the web, for once this app is gone. */
-const val MOVE_GUIDE_URL = "https://nielsnotsmurf.github.io/Cable-4-Vitruvian/move/"
+const val MOVE_GUIDE_URL = "https://cable.nielsscholtes.nl/move"
 const val GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=nl.nielsnotsmurf.cable"
 
 /**
