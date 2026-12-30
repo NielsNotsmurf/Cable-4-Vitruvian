@@ -1337,6 +1337,17 @@ class CleanViewModel(
         viewModelScope.launch { store.setOnboarded(true) }
     }
 
+    /**
+     * Ends onboarding after existing data came in: straight into the app when there's one profile
+     * without a PIN, else to the "Who's training?" screen.
+     */
+    fun finishRestore() {
+        viewModelScope.launch {
+            val only = gateway.lifters.first().singleOrNull()?.id
+            if (only != null && only !in store.pinHashes.first()) finishOnboarding(only) else store.setOnboarded(true)
+        }
+    }
+
     /** Records that [lifterId] finished ([done]) or skipped the app tour. */
     fun setTourStatus(lifterId: String, done: Boolean) {
         viewModelScope.launch { store.setTourStatus(lifterId, TourStatus.encode(done, nowMillis())) }

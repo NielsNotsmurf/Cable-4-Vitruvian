@@ -71,6 +71,9 @@ fun OnboardingScreen(
     checkPin: (lifterId: String, pin: String, onOk: () -> Unit, onWrong: (Int) -> Unit) -> Unit,
     onSetPin: (lifterId: String, pin: String) -> Unit,
     onPairHeartRate: ((lifterId: String) -> Unit)?,
+    onImport: () -> Unit,
+    /** Null in a build without cloud sync. */
+    onSignIn: (() -> Unit)?,
     onFinish: (lifterId: String, takeTour: Boolean) -> Unit
 ) {
     var page by rememberSaveable { mutableStateOf(OnboardingPage.WELCOME) }
@@ -104,7 +107,11 @@ fun OnboardingScreen(
             }
         }
         when (page) {
-            OnboardingPage.WELCOME -> PrimaryButton("Get started", onClick = { page = OnboardingPage.ACCOUNT }, accent = true)
+            OnboardingPage.WELCOME -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PrimaryButton("Get started", onClick = { page = OnboardingPage.ACCOUNT }, accent = true)
+                GhostButton("Import existing data", onClick = onImport, modifier = Modifier.fillMaxWidth())
+                if (onSignIn != null) GhostButton("Sign in to an existing account", onClick = onSignIn, modifier = Modifier.fillMaxWidth())
+            }
             OnboardingPage.ACCOUNT -> PrimaryButton(
                 if (chosen == null) "Pick or add a profile" else "Continue as ${chosen.name}",
                 onClick = { page = OnboardingPage.PIN },
@@ -152,7 +159,7 @@ private fun Welcome() {
     Point("Up to 4 people", "Train together. Sets rotate between you.")
     Point("Loads from your 1RM", "Every exercise starts at a % of your own max.")
     Point("Live heart rate", "From your Garmin watch or a chest strap.")
-    Point("Private and offline", "No cloud account. Everything stays on this phone.")
+    Point("Private and offline", "No account needed. Everything stays on this device, unless you sign in to sync.")
 }
 
 @Composable
