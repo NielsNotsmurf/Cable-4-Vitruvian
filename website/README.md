@@ -11,4 +11,5 @@ Standalone Cloudflare Worker for https://cable.nielsscholtes.nl. It uses no buil
 - If the web app is retired, replace the proxy with a friendly retirement page and remove its marketing links; keep the rest of the site intact.
 - Screenshots are from docs/screenshots on the public Cable repository. The website serves and caches them under /images/.
 - Update SEO title/descriptions and features as app versions change.
+- /move is the guide from GitHub/Obtainium to Google Play; the app's notice links to it.
 - /privacy, /support and /delete-data are linked from the App Store, Google Play and the app. Keep their addresses, keep them free of donation links, and update /privacy whenever the app handles data differently (for example cloud sync).

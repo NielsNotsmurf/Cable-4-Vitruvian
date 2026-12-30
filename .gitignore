@@ -34,3 +34,6 @@ test_output.txt
 /store/out/
 
 __pycache__/
+
+# Private cloud sync, checked out by our own builds
+/cable-sync/
