@@ -90,6 +90,7 @@ import nl.nielsnotsmurf.cleanui.data.CleanUiStore
 import nl.nielsnotsmurf.cleanui.platform.nowMillis
 import nl.nielsnotsmurf.cleanui.data.rememberCleanUiStore
 import nl.nielsnotsmurf.cleanui.gateway.TrainerGateway
+import nl.nielsnotsmurf.cleanui.sync.CLOUD_SYNC
 import nl.nielsnotsmurf.cleanui.sync.CloudSync
 import nl.nielsnotsmurf.cleanui.sync.rememberCloudSync
 import nl.nielsnotsmurf.cleanui.theme.CleanColors
@@ -179,6 +180,16 @@ fun CleanApp(
     val tour = remember { TourController() }
     val cloud = rememberCloudSync(store, gateway)
     LaunchedEffect(cloud) { cloud.run() }
+    // Onboarding: bringing in existing data instead of starting fresh.
+    var restoreBy by rememberSaveable { mutableStateOf<RestoreBy?>(null) }
+    if (restoreBy == RestoreBy.ACCOUNT) LaunchedEffect(cloud) {
+        val before = gateway.lifters.first().map { it.id }.toSet()
+        cloud.status.first { it.email != null && it.lastSyncAt != null && !it.syncing }
+        // An account without data: just carry on with the onboarding.
+        val found = gateway.history.first().isNotEmpty() || gateway.lifters.first().any { it.id !in before }
+        restoreBy = null
+        if (found) vm.finishRestore()
+    }
     // Heart rate pairing for one lifter, opened from Profiles, Settings or onboarding.
     var heartRateFor by rememberSaveable { mutableStateOf<String?>(null) }
     // A PIN to type before something happens to a protected profile.
@@ -198,6 +209,14 @@ fun CleanApp(
                 when {
                     // Storage not read yet: blank for a moment beats a flash of the wrong screen.
                     a == null -> Unit
+                    !a.onboarded && restoreBy != null -> Column(Modifier.fillMaxSize()) {
+                        PlatformBackHandler(enabled = true) { restoreBy = null }
+                        ScreenTitle(if (restoreBy == RestoreBy.FILE) "Import existing data" else "Sign in", onBack = { restoreBy = null })
+                        Box(Modifier.weight(1f)) {
+                            if (restoreBy == RestoreBy.FILE) DataScreen(gateway = gateway, store = store, onImported = vm::finishRestore)
+                            else CloudSyncScreen(cloud)
+                        }
+                    }
                     !a.onboarded -> OnboardingScreen(
                         state = state,
                         account = a,
@@ -205,6 +224,8 @@ fun CleanApp(
                         checkPin = vm::checkPin,
                         onSetPin = vm::setPin,
                         onPairHeartRate = if (heartRateContent != null) ({ heartRateFor = it }) else null,
+                        onImport = { restoreBy = RestoreBy.FILE },
+                        onSignIn = if (CLOUD_SYNC) ({ restoreBy = RestoreBy.ACCOUNT }) else null,
                         onFinish = { id, takeTour ->
                             vm.finishOnboarding(id)
                             if (takeTour) tour.start() else vm.setTourStatus(id, done = false)
@@ -258,6 +279,8 @@ fun CleanApp(
         }
     }
 }
+
+private enum class RestoreBy { FILE, ACCOUNT }
 
 /** Something to do once [lifterId]'s PIN has been typed. */
 private class PinRequest(val lifterId: String, val reason: String, val action: () -> Unit)
@@ -478,7 +501,7 @@ private fun SignedInApp(
                         Column(Modifier.fillMaxSize()) {
                             ScreenTitle("Move to the store app", onBack = { nav.popBackStack() })
                             Distribution.storeMove?.let { move ->
-                                Box(Modifier.weight(1f)) { StoreMoveScreen(move, gateway, store) }
+                                Box(Modifier.weight(1f)) { StoreMoveScreen(move, gateway, store, synced = sync.email != null && sync.lastSyncAt != null && sync.problem == null, onSync = { nav.navigate(CleanRoutes.SYNC) }) }
                             }
                         }
                     }

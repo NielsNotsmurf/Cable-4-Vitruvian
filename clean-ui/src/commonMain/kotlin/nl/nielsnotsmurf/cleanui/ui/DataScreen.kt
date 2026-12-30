@@ -48,6 +48,8 @@ fun DataScreen(
     store: CleanUiStore,
     /** Signed in to cloud sync: deleting workouts deletes them on every device. */
     synced: Boolean = false,
+    /** During onboarding: only the import, and what to do once it worked. */
+    onImported: (() -> Unit)? = null,
     /** Platform extras below the data options (the web's usage counts and install guide). */
     extras: (@Composable () -> Unit)? = null
 ) {
@@ -83,13 +85,15 @@ fun DataScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionLabel("Export and import", Modifier.padding(top = 8.dp))
+        if (onImported == null) SectionLabel("Export and import", Modifier.padding(top = 8.dp))
         Text(
-            "One file with every profile, PIN, 1RM, routine, workout and setting. Keep it somewhere safe, " +
+            if (onImported != null) "Pick the cable-data file you exported from your other Cable, or a Project Phoenix backup. " +
+                "Your profiles, workouts, 1RMs, routines and settings come back as they were."
+            else "One file with every profile, PIN, 1RM, routine, workout and setting. Keep it somewhere safe, " +
                 "or import it on a new phone or in another browser.",
             style = MaterialTheme.typography.bodyMedium
         )
-        PrimaryButton("Export my data", loading = busy, onClick = {
+        if (onImported == null) PrimaryButton("Export my data", loading = busy, onClick = {
             scope.launch {
                 busy = true
                 message = runCatching {
@@ -111,14 +115,14 @@ fun DataScreen(
             PrimaryButton("Yes, import it", accent = true, loading = busy, onClick = {
                 scope.launch {
                     busy = true
-                    message = runCatching { importPhoenix(gateway, store, fromPhoenix) }.getOrElse { "Import failed." }
+                    message = runCatching { importPhoenix(gateway, store, fromPhoenix).also { onImported?.invoke() } }.getOrElse { "Import failed." }
                     phoenix = null
                     busy = false
                 }
             })
             PrimaryButton("Cancel", onClick = { phoenix = null })
         } else if (toImport == null) {
-            PrimaryButton("Import data", enabled = !busy, onClick = { message = null; files.pick() })
+            PrimaryButton(if (onImported != null) "Choose file" else "Import data", accent = onImported != null, enabled = !busy, onClick = { message = null; files.pick() })
         } else {
             val samePlatform = toImport.host != null && toImport.platform == gateway.dataPlatform
             Text(
@@ -147,11 +151,13 @@ fun DataScreen(
                     }
                     pending = null
                     busy = false
+                    if (cleanOk && hostOk) onImported?.invoke()
                 }
             })
             PrimaryButton("Cancel", onClick = { pending = null })
         }
         message?.let { Text(it, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold) }
+        if (onImported != null) return@Column
 
         SectionLabel("Project Phoenix", Modifier.padding(top = 8.dp))
         Text(

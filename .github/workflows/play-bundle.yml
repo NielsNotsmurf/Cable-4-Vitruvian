@@ -34,6 +34,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Cloud sync is private. Without the secret the app builds without it.
+      - name: Get cloud sync
+        env:
+          TOKEN: ${{ secrets.CABLE_SYNC_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::warning::No CABLE_SYNC_TOKEN: building without cloud sync"; exit 0; fi
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0); echo "::add-mask::$AUTH"
+          git -c http.extraheader="Authorization: Basic $AUTH" clone -q --depth 1 https://github.com/NielsNotsmurf/cable-sync.git cable-sync
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

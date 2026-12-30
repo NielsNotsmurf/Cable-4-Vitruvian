@@ -123,6 +123,9 @@ Pick your store. Cable is the same app everywhere, and your data stays on your d
 
 ### Android with Obtainium
 
+> [!IMPORTANT]
+> The Obtainium and GitHub version will soon stop getting updates. [Move to Google Play](https://nielsnotsmurf.github.io/Cable-4-Vitruvian/move/) and keep your data.
+
 Prefer GitHub releases over Google Play? Obtainium installs and updates Cable from here.
 
 1. Install [Obtainium](https://github.com/ImranR98/Obtainium/releases).
@@ -232,6 +235,7 @@ no imports from `:app`).
 
 ## Changelog
 
+- **2.1:** Moving from Obtainium or GitHub to Google Play: the APK asks for it and guides you ([guide](https://nielsnotsmurf.github.io/Cable-4-Vitruvian/move/)). Import your data or sign in right on the first screen.
 - **2.1:** Sync between devices (app and web): sign in with a code by e-mail and use the same profiles, workouts, 1RMs and
   routines everywhere. Free and optional; delete the account in the app or [on the web](https://nielsnotsmurf.github.io/Cable-4-Vitruvian/delete-account/).
 - **2026-12-28:** Import from and export for Project Phoenix, in the app and the web app (Settings → Export and import).
