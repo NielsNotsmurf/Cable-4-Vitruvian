@@ -2,6 +2,9 @@
   "name": "cable-ios",
   "private": true,
   "description": "iOS wrapper (Capacitor) around the Cable web app. See README.md.",
+  "scripts": {
+    "test": "node --test test/native-ble.test.cjs"
+  },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^8.4.0",
     "@capacitor/core": "^8.0.0",
