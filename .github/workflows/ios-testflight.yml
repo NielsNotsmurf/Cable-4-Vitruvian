@@ -67,6 +67,7 @@ jobs:
         working-directory: ios-app
         run: |
           npm ci
+          npm test
           ./scripts/prepare-ios.sh
       - name: Write the App Store Connect API key
         run: |

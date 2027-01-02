@@ -1,2 +1,1 @@
-- Sync between your devices with a free, optional account
-- Import your data or sign in right on the first screen
+- Fixed: the app found your trainer but couldn't connect to it
