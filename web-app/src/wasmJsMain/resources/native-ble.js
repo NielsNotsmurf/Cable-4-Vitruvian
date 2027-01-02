@@ -15,6 +15,9 @@
   const uuid = (u) => String(u).toLowerCase();
   const notFound = () => Object.assign(new Error('No device selected'), { name: 'NotFoundError' });
 
+  // Without @capacitor/core on the page, addListener returns a plain { remove }, not a promise.
+  const listen = (event, callback) => Promise.resolve(ble.addListener(event, callback));
+
   let ready = null;
   const init = () => (ready = ready || ble.initialize());
 
@@ -31,7 +34,7 @@
     writeValueWithoutResponse(bytes) { return ble.writeWithoutResponse({ ...this.base(), value: bytesToHex(bytes) }); }
     startNotifications() {
       const b = this.base();
-      return ble.addListener(`notification|${b.deviceId}|${b.service}|${b.characteristic}`, (e) => {
+      return listen(`notification|${b.deviceId}|${b.service}|${b.characteristic}`, (e) => {
         this.value = hexToView(e && e.value);
         this.dispatchEvent(new Event('characteristicvaluechanged'));
       }).then(() => ble.startNotifications(b)).then(() => this);
@@ -47,7 +50,7 @@
         connected: false,
         device: self,
         connect() {
-          const hook = self.hooked ? Promise.resolve() : ble.addListener(`disconnected|${self.id}`, () => {
+          const hook = self.hooked ? Promise.resolve() : listen(`disconnected|${self.id}`, () => {
             self.gatt.connected = false;
             self.dispatchEvent(new Event('gattserverdisconnected'));
           }).then(() => { self.hooked = true; });
